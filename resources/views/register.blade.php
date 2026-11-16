@@ -416,7 +416,11 @@
 
                 e.preventDefault();
 
-                firebasePatientRegister(new FormData(this));
+                const formData = new FormData(this);
+                // Store the number in international form (+923012345678), as the app does.
+                formData.set('phone', iti.getNumber() || phoneInput.value);
+
+                firebasePatientRegister(formData);
             });
 
         document

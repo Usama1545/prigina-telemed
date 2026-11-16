@@ -436,13 +436,16 @@
 
                 e.preventDefault();
 
-                const formData = new FormData(this);
                 const countryData = iti.getSelectedCountryData();
 
-                // Set country_code from phone input
+                // Set country_code from phone input (before the form data is read)
                 if (countryData && countryData.dialCode) {
                     document.getElementById('country_code').value = countryData.dialCode;
                 }
+
+                const formData = new FormData(this);
+                // Store the number in international form (+923012345678), as the app does.
+                formData.set('phone', iti.getNumber() || phoneInput.value);
 
                 firebaseDoctorRegister(formData);
             });

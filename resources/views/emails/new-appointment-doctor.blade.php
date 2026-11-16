@@ -30,14 +30,14 @@
 <body>
 <div class="wrapper">
     <div class="header">
-        <h1>New Appointment Request</h1>
+        <h1>New Appointment Booked</h1>
         <p>A patient has booked a consultation with you</p>
     </div>
     <div class="body">
         <p class="greeting">Dear Dr. {{ $appointment['doctorName'] ?? 'Doctor' }},</p>
         <p class="intro">
-            You have received a new appointment request from a patient. Please review the details below
-            and confirm or manage the appointment through your doctor dashboard.
+            You have a new appointment booked by a patient. Please review the details below
+            and manage the appointment through your doctor dashboard.
         </p>
 
         <div class="appt-card">
@@ -86,8 +86,7 @@
 
         <div class="action-required">
             <p>
-                <strong>Action Required:</strong> Please log in to your dashboard to confirm or manage this appointment.
-                The patient will be notified once you confirm.
+                <strong>Note:</strong> Please log in to your dashboard to manage this appointment.
             </p>
         </div>
 

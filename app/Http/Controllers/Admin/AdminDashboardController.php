@@ -715,6 +715,7 @@ class AdminDashboardController extends Controller
             $updated = $this->firestore->update('doctors', $doctorId, [
                 'isVerified' => true,
                 'pendingReverification' => false,
+                'rejectionReason' => '', // an earlier rejection no longer applies
                 'verifiedAt' => now()->toDateTimeString(),
                 'verifiedBy' => session('auth_uid'),
             ]);

@@ -221,11 +221,18 @@
                 </ul>
             </div>
 
-            <p style="font-size:14px; color:#475569;">To access your consultation, please click the button below:</p>
+            <p style="font-size:14px; color:#475569;">To access your consultation, log in to your dashboard using the button below:</p>
 
-            <div class="cta">
-                <a href="{{ route('patient.appointments') }}">Join Appointment</a>
-            </div>
+            {{-- Inline, table-based button: many mail clients (e.g. Gmail) drop the
+                 <style> block and gradient backgrounds, which left white text on white. --}}
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto;">
+                <tr>
+                    <td align="center" bgcolor="#0284c7" style="border-radius:8px; background-color:#0284c7;">
+                        <a href="{{ url('/patient/dashboard') }}" target="_blank"
+                            style="display:inline-block; padding:14px 36px; font-family:'Segoe UI', Arial, sans-serif; font-size:15px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:8px; background-color:#0284c7;">Go to My Dashboard</a>
+                    </td>
+                </tr>
+            </table>
 
             <p class="note">If you need to reschedule or cancel your appointment, please do so in advance through your
                 patient dashboard.</p>

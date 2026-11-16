@@ -128,6 +128,7 @@ class AdminDoctorController extends Controller
             'isVerified' => true,
             'isActive' => true,
             'pendingReverification' => false,
+            'rejectionReason' => '', // an earlier rejection no longer applies
             'verifiedAt' => now()->toDateTimeString(),
             'verifiedBy' => session('auth_uid'),
         ]);

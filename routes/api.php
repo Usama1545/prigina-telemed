@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\AppointmentEmailController;
 use App\Http\Controllers\Api\AuthEmailController;
 use App\Http\Controllers\Api\CallWebhookController;
+use App\Http\Controllers\Api\DoctorEmailController;
 use App\Http\Controllers\ChatWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,9 @@ Route::post('/appointments/{id}/notify-status', [AppointmentEmailController::cla
 
 // Firestore `calls` trigger: a call connected or ended (needs X-Webhook-Secret).
 Route::post('/calls/{callId}/changed', [CallWebhookController::class, 'changed']);
+
+// Firestore `doctors` trigger: a doctor was rejected (needs X-Webhook-Secret).
+Route::post('/doctors/{doctorId}/notify-rejection', [DoctorEmailController::class, 'notifyRejection']);
 
 // Public admin routes (no auth required)
 Route::post('/admin/authenticate', [AdminAuthController::class, 'authenticateToken'])->name('api.admin.authenticate-token');
