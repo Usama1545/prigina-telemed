@@ -714,6 +714,8 @@ class AdminDashboardController extends Controller
 
             $updated = $this->firestore->update('doctors', $doctorId, [
                 'isVerified' => true,
+                'status' => 'approved',
+                'isActive' => true,
                 'pendingReverification' => false,
                 'rejectionReason' => '', // an earlier rejection no longer applies
                 'verifiedAt' => now()->toDateTimeString(),
@@ -735,7 +737,7 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Reject/Deactivate doctor
+     * Reject doctor
      */
     public function rejectDoctor(Request $request, $doctorId)
     {
@@ -749,7 +751,9 @@ class AdminDashboardController extends Controller
             $reason = $request->input('reason', 'Not specified');
 
             $updated = $this->firestore->update('doctors', $doctorId, [
-                'isActive' => false,
+                // Same as AdminDoctorController::decline (isActive is left alone).
+                'isVerified' => false,
+                'status' => 'rejected',
                 'pendingReverification' => false,
                 'rejectionReason' => $reason,
                 'rejectedAt' => now()->toDateTimeString(),
@@ -761,7 +765,7 @@ class AdminDashboardController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Doctor deactivated successfully',
+                'message' => 'Doctor rejected successfully',
                 'doctor' => $updated,
             ]);
 

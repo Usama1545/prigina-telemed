@@ -126,6 +126,7 @@ class AdminDoctorController extends Controller
         $this->firestore->update('doctors', $doctorId, [
             ...$countries,
             'isVerified' => true,
+            'status' => 'approved', // the app's admin screens read this
             'isActive' => true,
             'pendingReverification' => false,
             'rejectionReason' => '', // an earlier rejection no longer applies
@@ -145,9 +146,12 @@ class AdminDoctorController extends Controller
             abort(404);
         }
 
+        // isVerified alone blocks login and hides the doctor from patients.
+        // isActive is left alone: approving in the app doesn't turn it back
+        // on, so the doctor would stay locked out.
         $this->firestore->update('doctors', $doctorId, [
             'isVerified' => false,
-            'isActive' => false,
+            'status' => 'rejected', // the app's admin screens read this
             'pendingReverification' => false,
             'rejectionReason' => $request->input('reason', 'Not specified'),
             'rejectedAt' => now()->toDateTimeString(),
@@ -197,6 +201,7 @@ class AdminDoctorController extends Controller
             $update = [
                 ...$update,
                 'isVerified' => true,
+                'status' => 'approved',
                 'pendingReverification' => false,
                 'verifiedAt' => now()->toDateTimeString(),
                 'verifiedBy' => session('auth_uid'),
