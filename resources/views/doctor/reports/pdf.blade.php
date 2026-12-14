@@ -472,7 +472,7 @@
                     <div class="field">
                         <label>{{ __('app.reports.country') }}</label>
                         <span>
-                            {{ $report['report_information']['country'] ?: $report['report_information']['country_of_practice'] ?? '—' }}
+                            {{ ($report['report_information']['country'] ?? null) ?: (($report['report_information']['country_of_practice'] ?? null) ?: '—') }}
                         </span>
                     </div>
                 </div>
