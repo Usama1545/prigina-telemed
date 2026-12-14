@@ -1329,7 +1329,20 @@ return [
         'translation_notice' => 'Cette traduction est fournie à titre indicatif uniquement. En cas de divergence entre cette version et la version anglaise, la version anglaise prévaut.',
     ],
 
+    'error_pages' => [
+        'error' => 'Erreur',
+        'title_403' => 'Accès refusé',
+        'message_403' => 'Vous n\'avez pas l\'autorisation d\'accéder à cette page. Si vous pensez qu\'il s\'agit d\'une erreur, vérifiez que vous êtes connecté avec le bon compte.',
+        'title_404' => 'Page introuvable',
+        'message_404' => 'La page que vous recherchez n\'existe pas ou a peut-être été déplacée.',
+        'home' => 'Aller à l\'accueil',
+        'back' => 'Retour',
+        'dashboard' => 'Aller au tableau de bord',
+        'login' => 'Se connecter',
+    ],
+
     'flash' => [
+        'report_not_published' => 'Ce rapport n\'est pas encore disponible. Vous serez averti dès que le rapport de votre médecin sera publié.',
         'account_deactivated' => 'Votre compte a été désactivé. Veuillez contacter l\'administrateur.',
         'registration_incomplete' => 'Nous n\'avons pas pu finaliser votre inscription. Veuillez vérifier vos documents et réessayer.',
         'doctor_no_availability_later' => 'Ce médecin n\'a pas encore défini ses disponibilités. Veuillez revenir plus tard.',

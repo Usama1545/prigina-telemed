@@ -1329,7 +1329,20 @@ return [
         'translation_notice' => 'Esta traducción se ofrece únicamente por comodidad. En caso de discrepancia entre esta versión y la versión en inglés, prevalecerá la versión en inglés.',
     ],
 
+    'error_pages' => [
+        'error' => 'Error',
+        'title_403' => 'Acceso denegado',
+        'message_403' => 'No tiene permiso para ver esta página. Si cree que se trata de un error, asegúrese de haber iniciado sesión con la cuenta correcta.',
+        'title_404' => 'Página no encontrada',
+        'message_404' => 'La página que busca no existe o puede haber sido movida.',
+        'home' => 'Ir al inicio',
+        'back' => 'Volver',
+        'dashboard' => 'Ir al panel',
+        'login' => 'Iniciar sesión',
+    ],
+
     'flash' => [
+        'report_not_published' => 'Este informe aún no está disponible. Se le notificará cuando se publique el informe de su médico.',
         'account_deactivated' => 'Su cuenta ha sido desactivada. Póngase en contacto con el administrador.',
         'registration_incomplete' => 'No pudimos completar su registro. Revise sus documentos e inténtelo de nuevo.',
         'doctor_no_availability_later' => 'Este médico aún no ha configurado su disponibilidad. Vuelva a consultarlo más tarde.',

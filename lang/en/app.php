@@ -1329,7 +1329,20 @@ return [
         'translation_notice' => 'This translation is provided for convenience only. If there is any difference between this version and the English version, the English version prevails.',
     ],
 
+    'error_pages' => [
+        'error' => 'Error',
+        'title_403' => 'Access denied',
+        'message_403' => 'You don\'t have permission to view this page. If you think this is a mistake, make sure you\'re logged in with the right account.',
+        'title_404' => 'Page not found',
+        'message_404' => 'The page you\'re looking for doesn\'t exist or may have been moved.',
+        'home' => 'Go to homepage',
+        'back' => 'Go back',
+        'dashboard' => 'Go to dashboard',
+        'login' => 'Log in',
+    ],
+
     'flash' => [
+        'report_not_published' => 'This report isn\'t available yet. You\'ll be notified when your doctor\'s report is published.',
         'account_deactivated' => 'Your account has been deactivated. Please contact administrator.',
         'registration_incomplete' => 'We could not complete your registration. Please check your documents and try again.',
         'doctor_no_availability_later' => 'This doctor has not set their availability yet. Please check back later.',
