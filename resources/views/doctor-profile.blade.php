@@ -127,7 +127,7 @@
 
                         </ul>
                         <div class="bottom-book-btn">
-                            @if (session('firebase_token'))
+                            @if (check())
                                 <p><span>{{ __('app.doctor_profile.consultation_fee') }}:
                                         ${{ $doctor['consultationFee'] }} </span>
                                     {{ __('app.doctor_profile.per_session') }}</p>

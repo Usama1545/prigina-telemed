@@ -14,6 +14,7 @@ use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::get('/auth/status', [AuthController::class, 'status'])->name('auth.status');
 
 Route::get('/lang/{locale}', function (string $locale) {
     $supported = ['en', 'fr', 'es', 'ar'];

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\FirebaseAuthService;
+use App\Services\FirebaseSession;
 use App\Services\FirestoreService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +27,7 @@ class AdminAuthController extends Controller
     public function showLogin()
     {
         // Redirect to dashboard if already logged in
-        if (session('firebase_token') && session('auth_role') === 'admin') {
+        if (check() && session('auth_role') === 'admin') {
             return redirect('/admin/index');
         }
 
@@ -46,7 +47,6 @@ class AdminAuthController extends Controller
         try {
             // Get Firebase token from frontend (you'll need to integrate Firebase JS SDK)
             $token = $request->input('firebase_token');
-            $refreshToken = $request->input('firebase_refresh_token');
 
             if (! $token) {
                 return back()
@@ -70,11 +70,7 @@ class AdminAuthController extends Controller
                     ->withInput($request->except('password'));
             }
 
-            // Store in session
-            session([
-                'firebase_token' => $token,
-                'firebase_refresh_token' => $refreshToken ?? '',
-                'auth_uid' => $uid,
+            app(FirebaseSession::class)->logIn($request, $token, $uid, [
                 'auth_email' => $email,
                 'auth_role' => 'admin',
                 'admin_name' => $admin['name'] ?? '',
@@ -101,7 +97,6 @@ class AdminAuthController extends Controller
     {
         try {
             $token = $request->input('token');
-            $refreshToken = $request->input('refreshToken');
 
             if (! $token) {
                 return response()->json(['error' => 'No token provided'], 401);
@@ -118,14 +113,11 @@ class AdminAuthController extends Controller
                 return response()->json(['error' => 'Admin account not found or inactive'], 403);
             }
 
-            // Store session
-            session([
-                'firebase_token' => $token,
-                'firebase_refresh_token' => $refreshToken ?? '',
-                'auth_uid' => $uid,
+            app(FirebaseSession::class)->logIn($request, $token, $uid, [
                 'auth_email' => $verified->claims()->get('email'),
                 'auth_role' => 'admin',
                 'admin_name' => $admin['name'] ?? '',
+                'is_super_admin' => $admin['isSuperAdmin'] ?? false,
             ]);
 
             return response()->json([
@@ -153,9 +145,7 @@ class AdminAuthController extends Controller
     {
         $adminEmail = session('auth_email');
 
-        session()->flush();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        app(FirebaseSession::class)->logOut($request);
 
         if ($adminEmail) {
             Log::info("Admin logout: {$adminEmail}");

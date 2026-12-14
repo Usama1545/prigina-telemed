@@ -2,99 +2,75 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\FirebaseAuthService;
+use App\Services\FirebaseSession;
 use App\Services\FirestoreService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Admin routes: needs a valid, unrevoked login cookie whose user is an
+ * active admin.
+ */
 class AdminAuthMiddleware
 {
     /**
-     * Handle incoming request and verify admin authentication
-     *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle($request, Closure $next): Response
+    public function handle(Request $request, Closure $next): Response
     {
-        $token = session('firebase_token');
+        $session = app(FirebaseSession::class);
+        $state = $session->resolve($request);
 
-        // Redirect to login if no token
-        if (! $token) {
+        if (! $state) {
             return redirect('/admin/login');
         }
 
-        $authService = app(FirebaseAuthService::class);
+        if (! $session->stillValid($request)) {
+            $session->signOut($request);
 
-        try {
-            $verified = $authService->verifyToken($token);
-        } catch (\Exception $e) {
-            // Try to refresh token
-            $refreshToken = session('firebase_refresh_token');
-
-            if (! $refreshToken) {
-                session()->flush();
-
-                return redirect('/admin/login');
-            }
-
-            $newToken = $authService->refreshIdToken($refreshToken);
-
-            if (! $newToken) {
-                session()->flush();
-
-                return redirect('/admin/login');
-            }
-
-            session(['firebase_token' => $newToken]);
-
-            try {
-                $verified = $authService->verifyToken($newToken);
-            } catch (\Exception $e) {
-                session()->flush();
-
-                return redirect('/admin/login');
-            }
+            return redirect('/admin/login');
         }
 
-        $uid = $verified->claims()->get('sub');
-        // Check if admin is active in Firestore
+        $uid = $state['uid'];
+
         try {
-            $firestore = app(FirestoreService::class);
-            $admin = $firestore->find('admins', $uid);
+            $admin = app(FirestoreService::class)->find('admins', $uid);
+        } catch (\Throwable $e) {
+            // A Firestore hiccup is not a reason to log out an admin this
+            // session has already confirmed.
+            Log::warning('Admin lookup failed: '.$e->getMessage());
 
-            if (! $admin || ($admin['isActive'] ?? true) === false) {
-                session()->flush();
-
-                return redirect('/admin/login')
-                    ->withErrors([
-                        'email' => 'Your session has expired. Please login again.',
-                    ]);
+            if (session('auth_role') === 'admin') {
+                return $next($request);
             }
 
-            // Store admin data in request
-            session([
-                'auth_uid' => $uid,
-                'auth_email' => $verified->claims()->get('email'),
-                'auth_role' => 'admin',
-                'admin_name' => $admin['name'] ?? session('admin_name', 'Admin'),
-                'is_super_admin' => $admin['isSuperAdmin'] ?? false,
-            ]);
+            return redirect('/admin/login');
+        }
 
-            $request->merge([
-                'auth_uid' => $uid,
-                'auth_role' => 'admin',
-                'admin_data' => $admin,
-            ]);
-
-        } catch (\Exception $e) {
-            session()->flush();
+        if (! $admin || ($admin['isActive'] ?? true) === false) {
+            $session->signOut($request);
 
             return redirect('/admin/login')
                 ->withErrors([
                     'email' => 'Your session has expired. Please login again.',
                 ]);
         }
+
+        session([
+            'auth_uid' => $uid,
+            'auth_email' => $state['email'] ?? session('auth_email'),
+            'auth_role' => 'admin',
+            'admin_name' => $admin['name'] ?? session('admin_name', 'Admin'),
+            'is_super_admin' => $admin['isSuperAdmin'] ?? false,
+        ]);
+
+        $request->merge([
+            'auth_uid' => $uid,
+            'auth_role' => 'admin',
+            'admin_data' => $admin,
+        ]);
 
         return $next($request);
     }

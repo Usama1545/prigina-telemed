@@ -182,7 +182,7 @@
                                                 </div>
                                             </div>
                                             <div class="d-flex align-items-center justify-content-between">
-                                                @if(session('firebase_token'))
+                                                @if (check())
                                                 <div>
                                                     <p class="mb-1">{{ __('app.doctors.fee') }}</p>
                                                     <div class="price">{{ $doctor['consultationFee'] }}</div>

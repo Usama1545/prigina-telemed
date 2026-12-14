@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
-use Kreait\Firebase\Factory;
-use Kreait\Firebase\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Kreait\Firebase\Auth;
+use Kreait\Firebase\Factory;
+use Lcobucci\JWT\UnencryptedToken;
+use Symfony\Component\Cache\Adapter\Psr16Adapter;
 
 class FirebaseAuthService
 {
@@ -13,14 +16,29 @@ class FirebaseAuthService
     public function __construct()
     {
         $factory = (new Factory)
-            ->withServiceAccount(storage_path('app/firebase/firebase_credentials.json'));
+            ->withServiceAccount(storage_path('app/firebase/firebase_credentials.json'))
+            // Google's signing keys, cached across requests instead of
+            // fetched again by every request that checks a token.
+            ->withVerifierCache(new Psr16Adapter(Cache::store()));
 
         $this->auth = $factory->createAuth();
     }
 
     public function verifyToken($idToken)
     {
-        return $this->auth->verifyIdToken($idToken);
+        // 60s leeway: a server clock slightly behind Google's would otherwise
+        // reject freshly issued tokens as "issued in the future".
+        return $this->auth->verifyIdToken($idToken, false, 60);
+    }
+
+    public function createSessionCookie(string $idToken, int $ttlSeconds): string
+    {
+        return $this->auth->createSessionCookie($idToken, $ttlSeconds);
+    }
+
+    public function verifySessionCookie(string $cookie, bool $checkRevoked = false, ?int $leewaySeconds = null): UnencryptedToken
+    {
+        return $this->auth->verifySessionCookie($cookie, $checkRevoked, $leewaySeconds);
     }
 
     public function setCustomClaims($uid, $claims)
@@ -61,23 +79,6 @@ class FirebaseAuthService
     public function getEmailVerificationLink(string $email): string
     {
         return $this->auth->getEmailVerificationLink($email);
-    }
-
-    public function refreshIdToken($refreshToken)
-    {
-        $response = Http::post(
-            'https://securetoken.googleapis.com/v1/token?key=' . config('services.firebase.api_key'),
-            [
-                'grant_type' => 'refresh_token',
-                'refresh_token' => $refreshToken,
-            ]
-        );
-
-        if ($response->failed()) {
-            return null;
-        }
-
-        return $response->json()['id_token'] ?? null;
     }
 
     public function verifyPassword(string $email, string $password): bool

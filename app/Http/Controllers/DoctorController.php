@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\AppointmentTime;
-use App\Services\DoctorDirectory;
 use App\Models\Firestore\Category;
 use App\Models\Firestore\Doctor;
+use App\Services\DoctorDirectory;
 use App\Services\FirestoreService;
+use App\Support\AppointmentTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 

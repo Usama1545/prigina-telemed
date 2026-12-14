@@ -7,6 +7,7 @@ use App\Support\CountriesOfPractice;
 use App\Mail\EmailVerification;
 use App\Mail\PasswordReset;
 use App\Services\FirebaseAuthService;
+use App\Services\FirebaseSession;
 use App\Services\FirestoreService;
 use Carbon\Carbon;
 use Google\Cloud\Firestore\FirestoreClient;
@@ -30,7 +31,6 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $idToken = $request->token;
-        $refreshToken = $request->refreshToken;
 
         $authService = app(FirebaseAuthService::class);
         $firestore = app(FirestoreService::class);
@@ -100,20 +100,21 @@ class AuthController extends Controller
             $userLang = null;
         }
 
-        session([
-            'firebase_token' => $idToken,
-            'firebase_refresh_token' => $refreshToken,
-            'auth_uid' => $uid,
-            'auth_role' => $role,
-            'auth_user' => [
-                'name' => $name,
-                'email' => $email,
-            ],
-            'user_lang' => $userLang,
-            'locale' => $userLang ?? session('locale'),
-        ]);
+        try {
+            app(FirebaseSession::class)->logIn($request, $idToken, $uid, [
+                'auth_role' => $role,
+                'auth_user' => [
+                    'name' => $name,
+                    'email' => $email,
+                ],
+                'user_lang' => $userLang,
+                'locale' => $userLang ?? session('locale'),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
 
-        $request->session()->save();
+            return response()->json(['error' => __('app.login.err_login_failed')], 401);
+        }
 
         return response()->json([
             'message' => 'Login successful',
@@ -159,11 +160,34 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->session()->forget(['locale', 'user_lang']);
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        app(FirebaseSession::class)->logOut($request);
 
-        return redirect()->route('login');
+        // signed_out tells the login page to sign the Firebase JS SDK out too.
+        return redirect()->route('login', ['signed_out' => 1]);
+    }
+
+    /**
+     * Who is logged in, for the page's auth check. Also checks the login
+     * hasn't been revoked, and signs the browser out if it has.
+     */
+    public function status(Request $request)
+    {
+        $session = app(FirebaseSession::class);
+        $state = $session->resolve($request);
+
+        if ($state && ! $session->stillValid($request)) {
+            $session->signOut($request);
+            $state = null;
+        }
+
+        return response()
+            ->json($state ? [
+                'authenticated' => true,
+                'uid' => $state['uid'],
+                'role' => $state['role'],
+                'expires_in' => max(0, $state['expires_at'] - time()),
+            ] : ['authenticated' => false])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function forgotPassword(Request $request)

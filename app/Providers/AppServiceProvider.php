@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\FirebaseAuthService;
+use App\Services\FirebaseSession;
 use App\Services\FirestoreService;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +16,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(FirestoreService::class);
         $this->app->singleton(FirebaseAuthService::class);
+        // One login check per request.
+        $this->app->scoped(FirebaseSession::class);
     }
 
     /**

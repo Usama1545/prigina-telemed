@@ -1,6 +1,5 @@
 <?php
 
-use App\Services\FirebaseAuthService;
 use App\Services\FirestoreService;
 use App\Services\Zego\ZegoServerAssistant;
 use Carbon\Carbon;
@@ -187,22 +186,25 @@ if (! function_exists('user')) {
 }
 if (! function_exists('check')) {
 
+    /**
+     * Whether the request's login cookie is valid. Checked once per request
+     * by ResolveFirebaseSession; this only reads the result.
+     */
     function check()
     {
-        $token = session('firebase_token');
+        return auth_state() !== null;
+    }
+}
 
-        if (! $token) {
-            return false;
-        }
-
-        try {
-            app(FirebaseAuthService::class)
-                ->verifyToken($token);
-
-            return true;
-        } catch (Exception $e) {
-            return false;
-        }
+if (! function_exists('auth_state')) {
+    /**
+     * The logged-in user's uid, role, email and cookie expiry, or null.
+     *
+     * @return array{uid: string, role: string, email: ?string, expires_at: int}|null
+     */
+    function auth_state(): ?array
+    {
+        return app(\App\Services\FirebaseSession::class)->resolve(request());
     }
 }
 

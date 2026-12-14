@@ -372,6 +372,110 @@
 
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
+
+    // Server logout redirects here with ?signed_out=1: sign the Firebase SDK
+    // out as well, so the browser keeps no login of its own.
+    if (new URLSearchParams(window.location.search).has('signed_out')) {
+        auth.signOut();
+    }
+
+    /*
+     * Keeps the page in step with the server's login state. The page was
+     * rendered for `rendered` (null for a guest); /auth/status says who the
+     * login cookie belongs to now. If they differ (logged out or in from
+     * another tab, login revoked, page restored from the back/forward cache)
+     * the page reloads, and protected pages then redirect to /login.
+     * Checked on load, when the tab comes back into view, and every 5 minutes.
+     * A cookie with less than 3 days left is renewed from the Firebase SDK's
+     * own login, so active users stay logged in.
+     */
+    (function() {
+        const rendered = @json(auth_state() ? ['uid' => auth_state()['uid']] : null);
+        const POLL_MS = 5 * 60 * 1000;
+        const RENEW_BEFORE_S = 3 * 24 * 60 * 60;
+        let checking = false;
+        let renewing = false;
+
+        async function checkAuth() {
+            if (checking) return;
+            checking = true;
+
+            try {
+                const res = await fetch('{{ route('auth.status') }}', {
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+
+                if (!res.ok) return; // server trouble: keep the page as it is
+
+                const status = await res.json();
+                const uid = status.authenticated ? status.uid : null;
+
+                if (uid !== (rendered ? rendered.uid : null)) {
+                    reloadOnce();
+                    return;
+                }
+
+                if (status.authenticated && status.expires_in < RENEW_BEFORE_S) {
+                    renew(status.uid);
+                }
+            } catch (e) {
+                // offline: try again on the next check
+            } finally {
+                checking = false;
+            }
+        }
+
+        // At most one reload every 30s, should server and page keep disagreeing.
+        function reloadOnce() {
+            const last = Number(sessionStorage.getItem('authReloadAt') || 0);
+
+            if (Date.now() - last < 30000) return;
+
+            sessionStorage.setItem('authReloadAt', String(Date.now()));
+            window.location.reload();
+        }
+
+        function renew(uid) {
+            if (renewing) return;
+            renewing = true;
+
+            const unsubscribe = auth.onAuthStateChanged(async (user) => {
+                unsubscribe();
+
+                try {
+                    if (!user || user.uid !== uid) return;
+
+                    const token = await user.getIdToken(true);
+
+                    await fetch('/auth/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ token: token }),
+                    });
+                } catch (e) {
+                    // the cookie still has days left: try again on a later check
+                } finally {
+                    renewing = false;
+                }
+            });
+        }
+
+        checkAuth();
+        window.addEventListener('pageshow', (e) => { if (e.persisted) checkAuth(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkAuth();
+        });
+        setInterval(() => {
+            if (document.visibilityState === 'visible') checkAuth();
+        }, POLL_MS);
+    })();
 </script>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>

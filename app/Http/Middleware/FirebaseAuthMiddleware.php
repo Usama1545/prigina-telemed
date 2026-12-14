@@ -2,94 +2,48 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\FirebaseAuthService;
-use App\Services\FirestoreService;
+use App\Services\FirebaseSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Patient and doctor routes: needs a valid, unrevoked login cookie.
+ */
 class FirebaseAuthMiddleware
 {
     /**
-     * Handle an incoming request.
-     *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        $token = session('firebase_token');
+        $session = app(FirebaseSession::class);
+        $state = $session->resolve($request);
 
-        if (! $token) {
-            return redirect('/login');
+        if (! $state || ! in_array($state['role'], ['patient', 'doctor'], true)) {
+            return $this->deny($request);
         }
 
-        $authService = app(FirebaseAuthService::class);
+        if (! $session->stillValid($request)) {
+            $session->signOut($request);
 
-        try {
-            $verified = $authService->verifyToken($token);
-
-        } catch (\Exception $e) {
-
-            $refreshToken = session('firebase_refresh_token');
-
-            if (! $refreshToken) {
-                return redirect('/login');
-            }
-
-            $newToken = $authService->refreshIdToken($refreshToken);
-
-            if (! $newToken) {
-                return redirect('/login');
-            }
-
-            session(['firebase_token' => $newToken]);
-
-            try {
-                $verified = $authService->verifyToken($newToken);
-            } catch (\Exception $e) {
-                return redirect('/login');
-            }
+            return $this->deny($request);
         }
-
-        $uid = $verified->claims()->get('sub');
-        $role = $verified->claims()->get('role');
-
-        if (! $role) {
-            // Use already-verified session role (set by a previous middleware pass)
-            // to avoid a Firestore round-trip on every authenticated request.
-            $sessionUid  = session('auth_uid');
-            $sessionRole = session('auth_role');
-
-            if ($sessionUid === $uid && in_array($sessionRole, ['patient', 'doctor'], true)) {
-                $role = $sessionRole;
-            } else {
-                // Fall back to Firestore lookup
-                $firestore = app(FirestoreService::class);
-
-                $patient = $firestore->find('patients', $uid);
-                if ($patient) {
-                    $role = 'patient';
-                } else {
-                    $doctor = $firestore->find('doctors', $uid);
-                    if ($doctor) {
-                        $role = 'doctor';
-                    } else {
-                        return redirect('/login');
-                    }
-                }
-            }
-        }
-
-        session([
-            'auth_uid' => $uid,
-            'auth_role' => $role,
-        ]);
 
         $request->merge([
-            'auth_uid' => $uid,
-            'auth_role' => $role,
+            'auth_uid' => $state['uid'],
+            'auth_role' => $state['role'],
         ]);
 
         return $next($request);
+    }
+
+    private function deny(Request $request): Response
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        return redirect('/login');
     }
 }

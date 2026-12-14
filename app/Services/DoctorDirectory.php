@@ -32,6 +32,7 @@ class DoctorDirectory
             $result = $this->firestore->query('doctors', [
                 ['field' => 'isActive', 'op' => '=', 'value' => true],
                 ['field' => 'isVerified', 'op' => '=', 'value' => true],
+                ['field' => 'isEmailVerified', 'op' => '=', 'value' => true],
             ], null, null, null);
 
             return collect($result['documents'] ?? [])
