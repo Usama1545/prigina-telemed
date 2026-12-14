@@ -211,10 +211,15 @@ class FirebaseSession
         $hash = hash('sha256', $cookie);
 
         try {
-            $claims = $this->auth
-                ->verifySessionCookie($cookie, false, self::LEEWAY_SECONDS)
-                ->claims()
-                ->all();
+            // The JWT library gives date claims (exp, iat, nbf) as
+            // DateTimeImmutable; use Unix timestamps, as in the raw payload.
+            $claims = array_map(
+                fn ($value) => $value instanceof \DateTimeInterface ? $value->getTimestamp() : $value,
+                $this->auth
+                    ->verifySessionCookie($cookie, false, self::LEEWAY_SECONDS)
+                    ->claims()
+                    ->all()
+            );
 
             $request->session()->put('auth_cookie_hash', $hash);
 
