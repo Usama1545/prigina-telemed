@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\FirestoreService;
+use App\Services\ReportFields;
 use Illuminate\Http\Request;
 
 class AdminSecondOpinionController extends Controller
@@ -49,11 +50,12 @@ class AdminSecondOpinionController extends Controller
     {
         $report = $this->firestore->find('second_opinion_reports', $id);
 
-        $report['id'] = $report['documentId'];
-
         if (! $report) {
             abort(404);
         }
+
+        $report['id'] = $report['documentId'];
+        $report = app(ReportFields::class)->fill($report);
 
         return view('admin.second-opinion.show', compact('report'));
     }
@@ -154,6 +156,12 @@ class AdminSecondOpinionController extends Controller
     public function previewPdf(string $id)
     {
         $report = $this->firestore->find('second_opinion_reports', $id);
+
+        if (! $report) {
+            abort(404);
+        }
+
+        $report = app(ReportFields::class)->fill($report);
 
         return view('doctor.reports.pdf', compact('report'));
     }

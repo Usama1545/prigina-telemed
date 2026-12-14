@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Http\Controllers\Controller;
 use App\Services\FirestoreService;
+use App\Services\ReportFields;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -133,6 +134,8 @@ class DoctorReportController extends Controller
         if (! $report || $report['doctorId'] !== current_user()['uid']) {
             abort(403);
         }
+
+        $report = app(ReportFields::class)->fill($report);
 
         return view('doctor.reports.pdf', compact('report'));
     }

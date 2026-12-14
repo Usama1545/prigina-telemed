@@ -349,3 +349,27 @@ if (! function_exists('appointment_when')) {
         ];
     }
 }
+
+if (! function_exists('country_name')) {
+    /**
+     * A country's name in the current language from its ISO code ("PK" gives
+     * "Pakistan"). A value that is already a name is returned as it is; an
+     * empty value or a phone dial code ("92", "+92") gives ''.
+     */
+    function country_name(?string $value): string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '' || ctype_digit(ltrim($value, '+'))) {
+            return '';
+        }
+
+        $code = strtoupper($value);
+
+        if (strlen($code) === 2 && \Symfony\Component\Intl\Countries::exists($code)) {
+            return \Symfony\Component\Intl\Countries::getName($code, app()->getLocale());
+        }
+
+        return $value;
+    }
+}

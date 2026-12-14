@@ -169,6 +169,9 @@
                                         if ($key === 'case_id') {
                                             $data = $info[$key] ?? ($report['appointment_id'] ?? '—');
                                         }
+                                        if ($key === 'country_of_practice') {
+                                            $data = country_name($info[$key] ?? null) ?: '—';
+                                        }
                                         if ($key === 'report_number') {
                                             $data = $info[$key] ?? ($report['report_number'] ?? '—');
                                         }

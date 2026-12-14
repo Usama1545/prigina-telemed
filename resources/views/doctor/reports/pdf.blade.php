@@ -452,7 +452,7 @@
                     </div>
                     <div class="field">
                         <label>{{ __('app.profile.practice_country') }}</label>
-                        <span>{{ $report['report_information']['country_of_practice'] ?? '—' }}</span>
+                        <span>{{ country_name($report['report_information']['country_of_practice'] ?? null) ?: '—' }}</span>
                     </div>
                 </div>
             </div>
@@ -472,7 +472,7 @@
                     <div class="field">
                         <label>{{ __('app.reports.country') }}</label>
                         <span>
-                            {{ ($report['report_information']['country'] ?? null) ?: (($report['report_information']['country_of_practice'] ?? null) ?: '—') }}
+                            {{ country_name($report['report_information']['country'] ?? null) ?: (country_name($report['report_information']['country_of_practice'] ?? null) ?: '—') }}
                         </span>
                     </div>
                 </div>
