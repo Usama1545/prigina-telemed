@@ -991,6 +991,8 @@ return [
         'find_specialist' => 'Trouver un spécialiste',
         'second_opinion_care' => 'Soins de deuxième avis',
         'global_physicians' => 'Médecins mondiaux',
+        'no_top_doctors' => 'Aucun meilleur médecin pour le moment',
+        'no_top_doctors_desc' => 'Il n\'y a pas encore de meilleurs médecins pour ce pays. Parcourez tous les médecins pour trouver un spécialiste.',
         'experience_suffix' => 'd\'expérience',
         'book_now' => 'Réserver',
         'available' => 'Disponible',

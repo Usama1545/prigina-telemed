@@ -154,22 +154,16 @@
                                     </div>
                                 </article>
                             @empty
+                                {{-- No top doctors in the selected country: say so, don't show a made-up doctor. --}}
                                 <article class="patient-doctor-card">
                                     <div class="doctor-card-top">
-                                        <img src="{{ asset('build/img/doctor-grid/doctor-grid-01.jpg') }}" alt="{{ __('app.appointments.doctor') }}">
                                         <div>
-                                            <h3>{{ __('app.patient_dashboard.find_specialist') }} <i class="fa-solid fa-circle-check"></i></h3>
-                                            <p>{{ __('app.patient_dashboard.second_opinion_care') }}</p>
-                                            <small>{{ __('app.patient_dashboard.global_physicians') }}</small>
-                                            <div class="doctor-rating"><i class="fa-solid fa-star"></i> 5.0 <span>(0)</span>
-                                            </div>
-                                            <div class="doctor-availability"><i class="fa-solid fa-circle-check"></i>
-                                                {{ __('app.patient_dashboard.available') }}</div>
+                                            <h3>{{ __('app.patient_dashboard.no_top_doctors') }}</h3>
+                                            <p>{{ __('app.patient_dashboard.no_top_doctors_desc') }}</p>
                                         </div>
                                     </div>
                                     <div class="doctor-card-bottom">
-                                        <strong>$0</strong>
-                                        <a href="{{ route('doctors') }}">{{ __('app.patient_dashboard.book_now') }}</a>
+                                        <a href="{{ route('doctors') }}">{{ __('app.patient_dashboard.find_specialist') }}</a>
                                     </div>
                                 </article>
                             @endforelse

@@ -991,6 +991,8 @@ return [
         'find_specialist' => 'Find a Specialist',
         'second_opinion_care' => 'Second opinion care',
         'global_physicians' => 'Global physicians',
+        'no_top_doctors' => 'No top doctors here yet',
+        'no_top_doctors_desc' => 'There are no top doctors for this country yet. Browse all doctors to find a specialist.',
         'experience_suffix' => 'experience',
         'book_now' => 'Book Now',
         'available' => 'Available',

@@ -991,6 +991,8 @@ return [
         'find_specialist' => 'ابحث عن متخصص',
         'second_opinion_care' => 'رعاية الرأي الثاني',
         'global_physicians' => 'أطباء عالميون',
+        'no_top_doctors' => 'لا يوجد أطباء مميزون بعد',
+        'no_top_doctors_desc' => 'لا يوجد أطباء مميزون لهذا البلد بعد. تصفح جميع الأطباء للعثور على أخصائي.',
         'experience_suffix' => 'خبرة',
         'book_now' => 'احجز الآن',
         'available' => 'متاح',
