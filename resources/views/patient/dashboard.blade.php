@@ -119,8 +119,9 @@
                             <a href="{{ route('doctors') }}">{{ __('app.patient_dashboard.view_all') }}</a>
                         </div>
 
+                        @if ($doctors->isNotEmpty())
                         <div class="patient-doctor-row">
-                            @forelse($doctors as $doctor)
+                            @foreach ($doctors as $doctor)
                                 @php
                                     $doctorId = $doctor['uid'] ?? ($doctor['id'] ?? null);
                                 @endphp
@@ -153,21 +154,31 @@
                                         <a href="{{ $doctorId ? route('doctor-details', $doctorId) : route('doctors') }}">{{ __('app.patient_dashboard.book_now') }}</a>
                                     </div>
                                 </article>
-                            @empty
-                                {{-- No top doctors in the selected country: say so, don't show a made-up doctor. --}}
-                                <article class="patient-doctor-card">
-                                    <div class="doctor-card-top">
-                                        <div>
-                                            <h3>{{ __('app.patient_dashboard.no_top_doctors') }}</h3>
-                                            <p>{{ __('app.patient_dashboard.no_top_doctors_desc') }}</p>
-                                        </div>
-                                    </div>
-                                    <div class="doctor-card-bottom">
-                                        <a href="{{ route('doctors') }}">{{ __('app.patient_dashboard.find_specialist') }}</a>
-                                    </div>
-                                </article>
-                            @endforelse
+                            @endforeach
                         </div>
+                        @else
+                            {{-- No top doctors in the selected country: one full-width message. --}}
+                            <div class="patient-doctors-empty">
+                                <svg class="doctors-empty-art" viewBox="0 0 160 110" aria-hidden="true">
+                                    <g stroke="#9cc3f5" stroke-width="3" stroke-linecap="round">
+                                        <line x1="18" y1="34" x2="30" y2="40" />
+                                        <line x1="12" y1="58" x2="26" y2="58" />
+                                        <line x1="18" y1="82" x2="30" y2="76" />
+                                        <line x1="142" y1="34" x2="130" y2="40" />
+                                        <line x1="148" y1="58" x2="134" y2="58" />
+                                        <line x1="142" y1="82" x2="130" y2="76" />
+                                    </g>
+                                    <path d="M44 108c0-21 16-34 36-34s36 13 36 34z" fill="#bcd7fb" stroke="#4a8eef" stroke-width="3" />
+                                    <path d="M70 75l10 14 10-14" fill="#fff" stroke="#4a8eef" stroke-width="3" stroke-linejoin="round" />
+                                    <path d="M62 80v12a8 8 0 0 0 16 0M98 80v14" fill="none" stroke="#4a8eef" stroke-width="3" stroke-linecap="round" />
+                                    <circle cx="98" cy="98" r="5" fill="#fff" stroke="#4a8eef" stroke-width="3" />
+                                    <circle cx="80" cy="44" r="22" fill="#dbe9fd" stroke="#4a8eef" stroke-width="3" />
+                                    <path d="M58 42c0-14 10-22 22-22s22 8 22 22c-6-6-14-9-22-9s-16 3-22 9z" fill="#4a8eef" />
+                                </svg>
+                                <h3>{{ __('app.patient_dashboard.no_top_doctors') }}</h3>
+                                <p>{{ __('app.patient_dashboard.no_top_doctors_desc') }}</p>
+                            </div>
+                        @endif
                     </section>
 
                     <section class="patient-section patient-tips-section">
@@ -569,6 +580,34 @@
             scrollbar-width: thin;
         }
 
+        .patient-doctors-empty {
+            padding: 32px 24px 36px;
+            text-align: center;
+            border: 1px solid #e1eaf7;
+            border-radius: 18px;
+            background: #fff;
+            box-shadow: 0 14px 32px rgba(15, 43, 92, .07);
+        }
+
+        .patient-doctors-empty .doctors-empty-art {
+            width: 150px;
+            height: auto;
+            margin-bottom: 14px;
+        }
+
+        .patient-doctors-empty h3 {
+            margin: 0 0 8px;
+            color: #071842;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .patient-doctors-empty p {
+            margin: 0;
+            color: #5f6f87;
+            font-size: 17px;
+        }
+
         .patient-doctor-card {
             padding: 18px;
             border: 1px solid #e1eaf7;
@@ -927,6 +966,22 @@
 
             .patient-doctor-card {
                 padding: 14px;
+            }
+
+            .patient-doctors-empty {
+                padding: 24px 16px 28px;
+            }
+
+            .patient-doctors-empty .doctors-empty-art {
+                width: 120px;
+            }
+
+            .patient-doctors-empty h3 {
+                font-size: 19px;
+            }
+
+            .patient-doctors-empty p {
+                font-size: 15px;
             }
 
             .doctor-card-top {
