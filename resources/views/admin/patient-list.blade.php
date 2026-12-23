@@ -45,6 +45,7 @@
                                 <th>Phone</th>
                                 <th>Age</th>
                                 <th>Joined</th>
+                                <th>Platform</th>
                                 <th>Active</th>
                             </tr>
                         </thead>
@@ -60,6 +61,7 @@
                                     $age      = $dob ? \Carbon\Carbon::parse($dob)->age : ($p['age'] ?? '-');
                                     $joined   = $p['createdAt'] ?? $p['registeredAt'] ?? null;
                                     $isActive = (bool) ($p['isActive'] ?? false);
+                                    $platform = \App\Support\RegisterPlatform::label($p);
                                 @endphp
                                 <tr>
                                     <td>
@@ -80,6 +82,9 @@
                                     <td>{{ $age }}</td>
                                     <td>{{ $joined ? \Carbon\Carbon::parse($joined)->format('d M Y') : '-' }}</td>
                                     <td>
+                                        <span class="badge {{ $platform === 'Web' ? 'bg-primary' : 'bg-info' }}">{{ $platform }}</span>
+                                    </td>
+                                    <td>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input patient-active-toggle" type="checkbox"
                                                 role="switch" data-id="{{ $pid }}"
@@ -89,7 +94,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">No patients found.</td>
+                                    <td colspan="6" class="text-center text-muted py-4">No patients found.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -110,7 +115,7 @@ const patientConfig = {
 };
 
 const SPINNER_SM      = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
-const PATIENT_LOADING = `<tr><td colspan="5" class="text-center py-4">${SPINNER_SM} <span class="ms-2 text-muted">Loading…</span></td></tr>`;
+const PATIENT_LOADING = `<tr><td colspan="6" class="text-center py-4">${SPINNER_SM} <span class="ms-2 text-muted">Loading…</span></td></tr>`;
 const PAGE_SIZE       = 10;
 
 let cursorStack  = [null];   // stack[0] = first page (null cursor)
@@ -201,6 +206,7 @@ function patientRow(p) {
     const joined   = fmtDate(p.createdAt || p.registeredAt);
     const isActive = !!p.isActive;
     const checked  = isActive ? 'checked' : '';
+    const platform = p.registerPlatform === 'Web' ? 'Web' : 'App';
 
     return `<tr>
         <td>
@@ -217,6 +223,7 @@ function patientRow(p) {
         <td>${phone}</td>
         <td>${patAge}</td>
         <td>${joined}</td>
+        <td><span class="badge ${platform === 'Web' ? 'bg-primary' : 'bg-info'}">${platform}</span></td>
         <td>
             <div class="form-check form-switch mb-0">
                 <input class="form-check-input patient-active-toggle" type="checkbox"
@@ -249,7 +256,7 @@ function fetchPatients(cursor, triggerBtn = null) {
         currentCursor = cursor;
 
         if (currentCount === 0) {
-            tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No patients found.</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No patients found.</td></tr>';
         } else {
             tableBody.innerHTML = data.documents.map(patientRow).join('');
         }
@@ -259,7 +266,7 @@ function fetchPatients(cursor, triggerBtn = null) {
         updatePageInfo();
     })
     .catch(() => {
-        tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Failed to load patients.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Failed to load patients.</td></tr>';
         showToast('Failed to load patients.', 'danger');
     })
     .finally(() => {

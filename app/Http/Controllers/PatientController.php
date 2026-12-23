@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\DoctorDirectory;
+use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Concerns\OpensAppointmentCalls;
 use App\Mail\AppointmentCancelled;
-use App\Exceptions\SlotUnavailableException;
 use App\Services\DoctorAvailabilityService;
+use App\Services\DoctorDirectory;
 use App\Services\FirebaseAuthService;
 use App\Services\FirestoreService;
 use App\Support\AppointmentTime;
@@ -22,6 +22,7 @@ use Kreait\Firebase\Contract\Auth;
 use Kreait\Firebase\Contract\Storage;
 use Stripe\Checkout\Session as StripeSession;
 use Stripe\Stripe;
+use Symfony\Component\Intl\Countries;
 
 class PatientController extends Controller
 {
@@ -84,7 +85,7 @@ class PatientController extends Controller
         $countryOptions = $directory->countryOptions();
         $inCountry = $directory->inCountry($country);
         $top = $inCountry->filter(fn ($doc) => ($doc['isTopDoctor'] ?? false) === true);
-        $doctors = ($top->isNotEmpty() ? $top : $inCountry)->take(10)->values();
+        $doctors = $top;
 
         return view('patient.dashboard', compact('pastAppointments', 'futureAppointments', 'categories', 'doctors', 'tips', 'country', 'countryOptions'));
     }
@@ -105,7 +106,7 @@ class PatientController extends Controller
             'medicalConditions' => 'nullable|string|max:1000',
             'timezone' => 'nullable|string|max:100',
             // Doctors are listed for patients by this country (their Countries of Practice).
-            'countryOfResidence' => ['sometimes', 'required', 'string', 'size:2', fn ($attr, $value, $fail) => \Symfony\Component\Intl\Countries::exists(strtoupper((string) $value)) || $fail(__('app.country_of_residence.invalid'))],
+            'countryOfResidence' => ['sometimes', 'required', 'string', 'size:2', fn ($attr, $value, $fail) => Countries::exists(strtoupper((string) $value)) || $fail(__('app.country_of_residence.invalid'))],
         ]);
 
         $uid = current_user()['uid'];

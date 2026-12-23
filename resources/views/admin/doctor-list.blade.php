@@ -57,6 +57,7 @@
                                             <th>Doctor</th>
                                             <th>Speciality</th>
                                             <th>Member Since</th>
+                                            <th>Platform</th>
                                             <th>Verified</th>
                                             <th>Active</th>
                                             <th>Top Doctor</th>
@@ -85,6 +86,7 @@
                                                 $dDocs = $doctor['documentUrls'] ?? [];
                                                 $dToReview = (int) ($doctor['countriesToReview'] ?? 0);
                                                 $dExpired = (bool) ($doctor['licenceExpired'] ?? false);
+                                                $dPlatform = \App\Support\RegisterPlatform::label($doctor);
                                             @endphp
                                             <tr>
                                                 <td>
@@ -100,6 +102,9 @@
                                                 </td>
                                                 <td>{{ $dSpec }}</td>
                                                 <td>{{ $dSince ? \Carbon\Carbon::parse($dSince)->format('d M Y') : '-' }}
+                                                </td>
+                                                <td>
+                                                    <span class="badge {{ $dPlatform === 'Web' ? 'bg-primary' : 'bg-info' }}">{{ $dPlatform }}</span>
                                                 </td>
                                                 <td>
                                                     @if ($dVerified)
@@ -156,7 +161,7 @@
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="7" class="text-center text-muted">No doctors found.</td>
+                                                <td colspan="8" class="text-center text-muted">No doctors found.</td>
                                             </tr>
                                         @endforelse
 
@@ -233,7 +238,7 @@
 
         const SPINNER_SM = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
         const LOADING_ROW =
-            `<tr><td colspan="7" class="text-center py-4">${SPINNER_SM} <span class="ms-2 text-muted">Loading…</span></td></tr>`;
+            `<tr><td colspan="8" class="text-center py-4">${SPINNER_SM} <span class="ms-2 text-muted">Loading…</span></td></tr>`;
 
         // ── Helpers ──────────────────────────────────────────────────────────────
         function esc(v) {
@@ -320,6 +325,7 @@
             const isVerified = Boolean(doc.isVerified);
             const isActive = Boolean(doc.isActive);
             const isTop = Boolean(doc.isTopDoctor);
+            const platform = doc.registerPlatform === 'Web' ? 'Web' : 'App';
             const toReview = Number(doc.countriesToReview || 0);
             const hasDocs = doc.documentUrls && Object.keys(doc.documentUrls).length > 0;
             const docsJson = esc(JSON.stringify(doc.documentUrls || {}));
@@ -336,6 +342,7 @@
             </td>
             <td>${spec}</td>
             <td>${since}</td>
+            <td><span class="badge ${platform === 'Web' ? 'bg-primary' : 'bg-info'}">${platform}</span></td>
             <td>${isVerified
                 ? '<span class="badge bg-success">Verified</span>'
                 : '<span class="badge bg-warning text-dark">Pending</span>'
@@ -397,14 +404,14 @@
                 const docs = data.documents || [];
 
                 tableBody.innerHTML = docs.map(doctorRow).join('') ||
-                    '<tr><td colspan="7" class="text-center text-muted">No doctors found.</td></tr>';
+                    '<tr><td colspan="8" class="text-center text-muted">No doctors found.</td></tr>';
 
                 currentCursor = cursor;
                 nextCursor = data.hasMore ? (data.nextCursor ?? null) : null;
                 currentCount = docs.length;
             } catch {
                 tableBody.innerHTML =
-                    '<tr><td colspan="7" class="text-center text-danger">Failed to load doctors.</td></tr>';
+                    '<tr><td colspan="8" class="text-center text-danger">Failed to load doctors.</td></tr>';
                 currentCount = 0;
             }
 

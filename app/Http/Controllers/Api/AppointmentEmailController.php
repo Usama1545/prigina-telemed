@@ -75,6 +75,9 @@ class AppointmentEmailController extends Controller
      * Send the appropriate status email to the patient based on current appointment status.
      * Optionally also sends a new-appointment notification to the doctor when status is pending.
      * When called with ?reschedule=true, sends the reschedule emails instead, regardless of status.
+     * When called with ?booked=true (a new booking was just paid for, from the
+     * app or the web), sends the booking email to the patient and the
+     * new-appointment email to the doctor.
      * POST /api/appointments/{id}/notify-status
      */
     public function notifyStatus(Request $request, string $id): JsonResponse
@@ -83,6 +86,10 @@ class AppointmentEmailController extends Controller
 
         if (! $appointment) {
             return response()->json(['error' => 'Appointment not found.'], 404);
+        }
+
+        if ($request->boolean('booked')) {
+            return $this->notifyBooked($id, $appointment);
         }
 
         if ($request->boolean('reschedule')) {
@@ -164,6 +171,51 @@ class AppointmentEmailController extends Controller
         return response()->json([
             'success' => true,
             'status' => $status,
+            'sent_to' => $sent,
+            'errors' => $errors,
+        ]);
+    }
+
+    /**
+     * Notify the patient and doctor of a new, paid booking.
+     */
+    private function notifyBooked(string $id, array $appointment): JsonResponse
+    {
+        $appointment['id'] = $appointment['documentId'] ?? $appointment['id'] ?? $id;
+
+        $sent = [];
+        $errors = [];
+
+        foreach ([
+            'patient' => [$this->patientEmail($appointment), NewAppointmentBooked::class],
+            'doctor' => [$this->doctorEmail($appointment), NewAppointmentNotification::class],
+        ] as $who => [$email, $mailClass]) {
+            if (! $email) {
+                $errors[] = "{$who} email not found";
+
+                continue;
+            }
+
+            try {
+                Mail::to($email)->send(new $mailClass($appointment));
+                $sent[] = "{$who} ({$email})";
+            } catch (\Throwable $e) {
+                Log::error("appointment-booked-{$who}-email-failed", [
+                    'appointment' => $id,
+                    'email' => $email,
+                    'error' => $e->getMessage(),
+                ]);
+                $errors[] = "{$who} email failed: {$e->getMessage()}";
+            }
+        }
+
+        if (empty($sent)) {
+            return response()->json(['error' => implode('; ', $errors)], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'booked',
             'sent_to' => $sent,
             'errors' => $errors,
         ]);

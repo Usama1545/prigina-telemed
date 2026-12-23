@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\FirestoreService;
+use App\Support\RegisterPlatform;
 use Google\Cloud\Firestore\Timestamp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -98,6 +99,9 @@ class AdminPatientController extends Controller
                 $doc[$key] = $value->get()->format('Y-m-d H:i:s');
             }
         }
+
+        // Missing on older/app accounts: always resolves to Web or App.
+        $doc['registerPlatform'] = RegisterPlatform::label($doc);
 
         return $doc;
     }

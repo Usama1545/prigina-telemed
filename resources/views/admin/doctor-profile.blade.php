@@ -27,6 +27,7 @@
         $isActive = (bool) ($doctor['isActive'] ?? false);
         $isTop = (bool) ($doctor['isTopDoctor'] ?? false);
         $since = $doctor['createdAt'] ?? null;
+        $platform = \App\Support\RegisterPlatform::label($doctor);
         $docUrls = $doctor['documentUrls'] ?? [];
         $rejection = $doctor['rejectionReason'] ?? null;
 
@@ -178,6 +179,10 @@
                                 <div class="col-sm-6 mt-2">
                                     <small class="text-muted d-block">Speciality</small>
                                     <span>{{ $spec }}</span>
+                                </div>
+                                <div class="col-sm-6 mt-2">
+                                    <small class="text-muted d-block">Registered via</small>
+                                    <span class="badge {{ $platform === 'Web' ? 'bg-primary' : 'bg-info' }}">{{ $platform }}</span>
                                 </div>
                             </div>
 

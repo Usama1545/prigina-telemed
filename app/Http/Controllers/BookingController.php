@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\NewAppointmentBooked;
-use App\Mail\NewAppointmentNotification;
 use App\Models\Firestore\Appointment;
 use App\Models\Firestore\AppSetting;
 use App\Models\Firestore\Doctor;
@@ -14,8 +12,6 @@ use App\Support\AppointmentTime;
 use Carbon\Carbon;
 use Flutterwave\Flutterwave;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Kreait\Firebase\Contract\Storage;
 use Stripe\Checkout\Session as StripeSession;
 use Stripe\Stripe;
@@ -305,37 +301,10 @@ class BookingController extends Controller
                 'paymentCompletedAt' => now(),
             ]);
 
-            $firestore = app(FirestoreService::class);
-
-            // Notify patient
-            $patient = $firestore->find('patients', $appointment['patientId'] ?? '');
-            $patientEmail = $patient['email'] ?? null;
-            if ($patientEmail) {
-                try {
-                    Mail::to($patientEmail)->send(new NewAppointmentBooked($appointment));
-                } catch (\Throwable $e) {
-                    Log::error('new-appointment-patient-email-failed', [
-                        'appointment' => $bookingId,
-                        'email' => $patientEmail,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            // Notify doctor
-            $doctor = $firestore->find('doctors', $appointment['doctorId'] ?? '');
-            $doctorEmail = $doctor['email'] ?? null;
-            if ($doctorEmail) {
-                try {
-                    Mail::to($doctorEmail)->send(new NewAppointmentNotification($appointment));
-                } catch (\Throwable $e) {
-                    Log::error('new-appointment-doctor-email-failed', [
-                        'appointment' => $bookingId,
-                        'email' => $doctorEmail,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
+            // The booking emails (patient and doctor) are sent by the
+            // onAppointmentStatusChanged Cloud Function, which sees this
+            // payment and calls /api/appointments/{id}/notify-status?booked=true
+            // — the same path as bookings made in the app.
 
             return view('booking-success', ['booking_id' => $bookingId, 'appointment' => $appointment]);
 

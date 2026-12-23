@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\CountriesOfPracticeService;
-use App\Support\CountriesOfPractice;
 use App\Mail\EmailVerification;
 use App\Mail\PasswordReset;
+use App\Services\CountriesOfPracticeService;
 use App\Services\FirebaseAuthService;
 use App\Services\FirebaseSession;
 use App\Services\FirestoreService;
+use App\Support\CountriesOfPractice;
 use Carbon\Carbon;
 use Google\Cloud\Firestore\FirestoreClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Kreait\Firebase\Contract\Storage;
 use Kreait\Firebase\Exception\Auth\UserNotFound;
+use Symfony\Component\Intl\Countries;
 
 class AuthController extends Controller
 {
@@ -85,6 +86,9 @@ class AuthController extends Controller
             $firestore->createWithId('patients', $uid, [
                 'email' => $email,
                 'created_at' => now(),
+                // First sign-in on the website (e.g. Google): mark it as web,
+                // since a missing field is shown as App in the admin panel.
+                'register_platform' => 'web',
             ]);
 
             $userData = [
@@ -358,6 +362,7 @@ class AuthController extends Controller
             $data['updatedAt'] = now(); // Default fee, can be updated by doctor later
             $data['available'] = false; // Default fee, can be updated by doctor later
             $data['specializations'] = $request->specializations; // Default fee, can be updated by doctor later
+            $data['register_platform'] = 'web'; // register_platform: web, app
 
             // Countries of Practice, each pending admin review, with its licence document.
             $entries = $countriesOfPractice->entriesFromSignup(
@@ -404,7 +409,7 @@ class AuthController extends Controller
             'dob' => 'required|date',
             'gender' => 'required|string',
             'password' => 'required|confirmed|min:6',
-            'countryOfResidence' => ['required', 'string', 'size:2', fn ($attr, $value, $fail) => \Symfony\Component\Intl\Countries::exists(strtoupper((string) $value)) || $fail(__('app.country_of_residence.invalid'))],
+            'countryOfResidence' => ['required', 'string', 'size:2', fn ($attr, $value, $fail) => Countries::exists(strtoupper((string) $value)) || $fail(__('app.country_of_residence.invalid'))],
         ]);
 
         $firestore = app(FirestoreService::class);
@@ -454,6 +459,7 @@ class AuthController extends Controller
         $data['allergies'] = 'None'; // Default fee, can be updated by doctor later
         $data['height'] = ''; // Default fee, can be updated by doctor later
         $data['weight'] = ''; // Default fee, can be updated by doctor later
+        $data['register_platform'] = 'web'; // register_platform: web, app
         $data['age'] = $request->dob ? Carbon::parse($request->dob)->age : null; // Default fee, can be updated by doctor later
 
         $firestore->createWithId('patients', $uid, $data);
@@ -506,6 +512,7 @@ class AuthController extends Controller
                     'provider' => 'google',
                     'status' => 'active',
                     'createdAt' => now()->timestamp,
+                    'register_platform' => 'web',
                 ];
 
                 $firestoreService->createWithId(
