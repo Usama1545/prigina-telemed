@@ -11,6 +11,9 @@ class ReportService
 {
     protected int $maxFetch = 3000;
 
+    /** doctor_revenue fields held in cents. */
+    const DOCTOR_REVENUE_CENT_FIELDS = ['amount', 'platformFee', 'netAmount', 'transactionFee'];
+
     public function __construct(protected FirestoreService $firestore) {}
 
     // ─── Public API ───────────────────────────────────────────────────────────
@@ -247,7 +250,19 @@ class ReportService
             return $cache;
         }
 
-        return $cache = $this->fetchAllDocs('doctor_revenue')->keyBy('appointmentId');
+        // doctor_revenue stores money in cents (Stripe units); the report
+        // works in dollars like the appointments' amount field.
+        return $cache = $this->fetchAllDocs('doctor_revenue')
+            ->map(function (array $r) {
+                foreach (self::DOCTOR_REVENUE_CENT_FIELDS as $field) {
+                    if (isset($r[$field]) && is_numeric($r[$field])) {
+                        $r[$field] = round((float) $r[$field] / 100, 2);
+                    }
+                }
+
+                return $r;
+            })
+            ->keyBy('appointmentId');
     }
 
     protected function fetchAllDocs(string $collection): Collection

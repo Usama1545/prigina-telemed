@@ -1351,6 +1351,7 @@ return [
         'doctor_no_availability_yet' => 'This doctor has not set their availability yet.',
         'doctor_no_availability' => 'This doctor has not set their availability.',
         'slot_unavailable_choose_different' => 'The selected time slot is no longer available. Please choose a different date or time.',
+        'doctor_fee_not_set' => 'This doctor has not set a consultation fee yet, so they cannot be booked right now. Please choose another doctor.',
         'slot_unavailable_choose_another' => 'The selected time slot is no longer available. Please choose another.',
         'slot_unavailable_book_new' => 'This time slot is no longer available. Please book a new appointment.',
         'payment_cancelled_retry' => 'Payment was cancelled. Please review your details and try again.',

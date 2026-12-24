@@ -28,6 +28,9 @@ class BookingController extends Controller
 
     const STRIPE_FEE_PERCENT = 4;
 
+    /** Lowest consultation fee (USD) a booking can be paid with; doctors below it can't be booked. */
+    const MIN_CONSULTATION_FEE = 1;
+
     public function __construct(Doctor $doctors, AppSetting $appSetting, Appointment $appointments, DoctorAvailabilityService $availabilityService)
     {
         $this->doctors = $doctors;
@@ -47,6 +50,13 @@ class BookingController extends Controller
         }
 
         $doctor = $result['doctor'];
+
+        if ((float) ($doctor['consultationFee'] ?? 0) < self::MIN_CONSULTATION_FEE) {
+            return redirect()
+                ->back()
+                ->with('error', __('app.flash.doctor_fee_not_set'));
+        }
+
         $availability = $result['availability'];
         $timezone = $result['timezone'];
         $title = 'Select Available Slots';
@@ -92,7 +102,6 @@ class BookingController extends Controller
             'documents' => 'nullable|array',
             'documents.*' => 'nullable|file|max:10240',
             'problem' => 'nullable|string',
-            'amount' => 'required|numeric',
         ]);
         $firestore = app(FirestoreService::class);
 
@@ -113,6 +122,18 @@ class BookingController extends Controller
         }
 
         $doctor = $slot['doctor'];
+
+        // The fee always comes from the doctor's record, never from the form,
+        // so a tampered request can't book for $0 (or any other amount).
+        $consultationFee = (float) ($doctor['consultationFee'] ?? 0);
+
+        if ($consultationFee < self::MIN_CONSULTATION_FEE) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', __('app.flash.doctor_fee_not_set'));
+        }
+
         $documentId = uniqid();
 
         $documentUrls = [];
@@ -137,7 +158,6 @@ class BookingController extends Controller
                 $documentUrls[] = 'https://storage.googleapis.com/'.$bucket->name().'/'.$filePath;
             }
         }
-        $consultationFee = (float) $validated['amount'];
         $stripeFee = round($consultationFee * (self::STRIPE_FEE_PERCENT / 100), 2);
         $settings = $firestore->find('app_settings', 'payment') ?? [];
         $commission = (float) ($settings['defaultPlatformFeePercent'] ?? 40);
@@ -158,7 +178,7 @@ class BookingController extends Controller
                 $doctor['timezone'] ?? 'UTC',
                 $user['timezone'] ?? 'UTC',
             ),
-            'amount' => (float) $validated['amount'] ?? $doctor['consultationFee'],
+            'amount' => $consultationFee,
             'paymentMethod' => $validated['payment_gateway'] === 'stripe' ? 'Debit Card' : 'Flutterwave',
             'symptoms' => $validated['symptoms'],
             'notes' => $validated['problem'],
@@ -289,6 +309,13 @@ class BookingController extends Controller
 
             $bookingId = $session->metadata->booking_id;
             $appointment = $this->appointments->find($bookingId);
+
+            // Only confirm when Stripe actually charged the appointment's full total.
+            $expectedCents = (int) round((float) ($appointment['totalAmount'] ?? 0) * 100);
+
+            if (! $appointment || $expectedCents < self::MIN_CONSULTATION_FEE * 100 || (int) $session->amount_total < $expectedCents) {
+                return redirect()->route('booking.cancel');
+            }
 
             session()->forget('pending_booking_doctor_id');
 

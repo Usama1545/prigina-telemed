@@ -77,7 +77,6 @@
                             <input type="hidden" name="selected_slot" id="selectedSlotInput">
                             <input type="hidden" name="selected_date" id="selectedDateInput">
                             <input type="hidden" name="payment_gateway" id="paymentGateway" value="">
-                            <input type="hidden" name="amount" value="{{ $doctor['consultationFee'] ?? 0 }}">
 
                             <!-- Step 1: Date & Time -->
                             <fieldset id="first">

@@ -723,6 +723,11 @@ class PatientController extends Controller
         Stripe::setApiKey(config('services.stripe.secret'));
 
         $consultationFee = (float) ($appointment['amount'] ?? 0);
+
+        if ($consultationFee < BookingController::MIN_CONSULTATION_FEE) {
+            return redirect()->back()->with('error', __('app.flash.doctor_fee_not_set'));
+        }
+
         $stripeFee = round($consultationFee * (BookingController::STRIPE_FEE_PERCENT / 100), 2);
 
         $lineItems = [[

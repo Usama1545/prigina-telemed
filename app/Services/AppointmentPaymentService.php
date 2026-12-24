@@ -76,15 +76,16 @@ class AppointmentPaymentService
                 'updatedBy' => session('auth_uid'),
             ]);
 
-            $netAmount = round($transferAmount / 100, 2);
-            $platformFee = round($totalAmount - $netAmount, 2);
+            // doctor_revenue holds cents, like the records the
+            // releasePaymentToDoctor Cloud Function writes.
+            $totalCents = (int) round($totalAmount * 100);
 
             $this->firestore->create('doctor_revenue', [
                 'doctorId' => $doctorId,
                 'appointmentId' => $appointmentId,
-                'amount' => $totalAmount,
-                'platformFee' => $platformFee,
-                'netAmount' => $netAmount,
+                'amount' => $totalCents,
+                'platformFee' => $totalCents - $transferAmount,
+                'netAmount' => $transferAmount,
                 'platformFeePercent' => $commission,
                 'stripeTransferId' => $transfer->id,
                 'status' => 'paid',

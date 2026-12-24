@@ -1351,6 +1351,7 @@ return [
         'doctor_no_availability_yet' => 'Este médico aún no ha configurado su disponibilidad.',
         'doctor_no_availability' => 'Este médico no ha configurado su disponibilidad.',
         'slot_unavailable_choose_different' => 'El horario seleccionado ya no está disponible. Elija otra fecha u hora.',
+        'doctor_fee_not_set' => 'Este médico aún no ha fijado su tarifa de consulta, por lo que no se puede reservar en este momento. Elija otro médico.',
         'slot_unavailable_choose_another' => 'El horario seleccionado ya no está disponible. Elija otro.',
         'slot_unavailable_book_new' => 'Este horario ya no está disponible. Reserve una nueva cita.',
         'payment_cancelled_retry' => 'Se canceló el pago. Revise sus datos e inténtelo de nuevo.',

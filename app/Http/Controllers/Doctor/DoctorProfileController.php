@@ -124,7 +124,7 @@ class DoctorProfileController extends Controller
             'languages' => 'required|array|min:1',
             // Countries of Practice; documents only needed for new or replaced licences.
             ...$countriesOfPractice->rules(documentRequired: false),
-            'consultationFee' => 'required|numeric',
+            'consultationFee' => 'required|numeric|min:'.\App\Http\Controllers\BookingController::MIN_CONSULTATION_FEE,
             'workingDays' => 'required|array',
             'workingHours' => 'required|array',
             'breaks' => 'nullable|string',
@@ -722,7 +722,7 @@ class DoctorProfileController extends Controller
         $uid = current_user()['uid'];
 
         $validated = $request->validate([
-            'consultationFee' => 'required|numeric',
+            'consultationFee' => 'required|numeric|min:'.\App\Http\Controllers\BookingController::MIN_CONSULTATION_FEE,
             'workingDays' => 'required|array',
             'workingHours' => 'required|array',
             'breaks' => 'nullable|string',

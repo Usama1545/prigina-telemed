@@ -1351,6 +1351,7 @@ return [
         'doctor_no_availability_yet' => 'Ce médecin n\'a pas encore défini ses disponibilités.',
         'doctor_no_availability' => 'Ce médecin n\'a pas défini ses disponibilités.',
         'slot_unavailable_choose_different' => 'Le créneau sélectionné n\'est plus disponible. Veuillez choisir une autre date ou heure.',
+        'doctor_fee_not_set' => 'Ce médecin n\'a pas encore défini ses honoraires de consultation et ne peut donc pas être réservé pour le moment. Veuillez choisir un autre médecin.',
         'slot_unavailable_choose_another' => 'Le créneau sélectionné n\'est plus disponible. Veuillez en choisir un autre.',
         'slot_unavailable_book_new' => 'Ce créneau n\'est plus disponible. Veuillez prendre un nouveau rendez-vous.',
         'payment_cancelled_retry' => 'Le paiement a été annulé. Veuillez vérifier vos informations et réessayer.',
