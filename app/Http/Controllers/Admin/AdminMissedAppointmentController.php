@@ -115,13 +115,13 @@ class AdminMissedAppointmentController extends Controller
             'missedReview' => [
                 'decision' => $decision,
                 'note' => $note,
-                'decidedBy' => session('auth_uid'),
+                'decidedBy' => session('admin_uid'),
                 'decidedAt' => $now,
                 // The decision is for this time; a later reschedule makes it stale.
                 'appointmentStartUTC' => AppointmentTime::toUtc($appointment['startTimeUTC'] ?? null),
             ],
             'updatedAt' => $now->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ];
         if ($decision === 'refund_patient') {
             $update += [
@@ -147,7 +147,7 @@ class AdminMissedAppointmentController extends Controller
                 'status' => $decision === 'dismissed' ? 'dismissed' : 'resolved',
                 'resolution' => $decision,
                 'resolvedAt' => $now,
-                'resolvedBy' => session('auth_uid'),
+                'resolvedBy' => session('admin_uid'),
             ]);
         }
 

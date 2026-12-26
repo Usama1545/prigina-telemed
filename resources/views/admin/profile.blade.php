@@ -28,7 +28,7 @@
                             </div>
                             <div>
                                 <h6 class="fw-bold mb-0">{{ session('admin_name') ?: 'Admin' }}</h6>
-                                <span class="text-muted small">{{ session('auth_email') }}</span>
+                                <span class="text-muted small">{{ session('admin_email') }}</span>
                             </div>
                             <span class="badge bg-primary ms-auto">Admin</span>
                         </div>

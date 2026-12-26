@@ -18,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(FirebaseAuthService::class);
         // One login check per request.
         $this->app->scoped(FirebaseSession::class);
+        $this->app->scoped(\App\Services\AdminFirebaseSession::class);
     }
 
     /**

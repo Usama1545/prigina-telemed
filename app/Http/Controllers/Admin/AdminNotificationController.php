@@ -24,7 +24,7 @@ class AdminNotificationController extends Controller
 
     public function feed(Request $request)
     {
-        $uid = session('auth_uid');
+        $uid = session('admin_uid');
         if (! $uid) {
             return response()->json(['notifications' => [], 'unread' => 0, 'hasMore' => false, 'nextCursor' => null]);
         }
@@ -81,7 +81,7 @@ class AdminNotificationController extends Controller
 
     public function markAllRead()
     {
-        $uid = session('auth_uid');
+        $uid = session('admin_uid');
         if (! $uid) {
             return response()->json(['success' => false], 401);
         }

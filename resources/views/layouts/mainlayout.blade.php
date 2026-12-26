@@ -715,6 +715,47 @@
     @include('partials.call-gate')
 @endif
 @stack('scripts')
+<script>
+    /*
+     * Loading state for forms marked data-loading-form: once the form really
+     * submits (it passed the browser's checks and no other handler stopped
+     * it), its submit button is disabled and shows a spinner, so a slow save
+     * can't be sent twice. data-loading-text on the form overrides the label.
+     * Restored if the page comes back from the back/forward cache.
+     */
+    (function() {
+        const DEFAULT_TEXT = @json(__('app.common.saving'));
+
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            if (!form.matches('form[data-loading-form]') || e.defaultPrevented) return;
+
+            const btn = e.submitter && e.submitter.type === 'submit'
+                ? e.submitter
+                : form.querySelector('[type="submit"]');
+            if (!btn || btn.dataset.loading) return;
+
+            btn.dataset.loading = '1';
+            btn.dataset.originalHtml = btn.innerHTML;
+            btn.disabled = true;
+
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner-border spinner-border-sm me-2';
+            spinner.setAttribute('role', 'status');
+            spinner.setAttribute('aria-hidden', 'true');
+            btn.replaceChildren(spinner, document.createTextNode(form.dataset.loadingText || DEFAULT_TEXT));
+        });
+
+        window.addEventListener('pageshow', function(e) {
+            if (!e.persisted) return;
+            document.querySelectorAll('form[data-loading-form] [data-loading]').forEach(function(btn) {
+                btn.innerHTML = btn.dataset.originalHtml;
+                btn.disabled = false;
+                delete btn.dataset.loading;
+            });
+        });
+    })();
+</script>
 </body>
 
 </html>

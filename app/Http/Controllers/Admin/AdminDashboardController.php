@@ -274,7 +274,7 @@ class AdminDashboardController extends Controller
         $this->firestore->update('doctors', $doctorId, [
             'isActive' => $data['isActive'],
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');
@@ -300,7 +300,7 @@ class AdminDashboardController extends Controller
         $this->firestore->update('appointments', $appointmentId, [
             'status' => $newStatus,
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');
@@ -362,7 +362,7 @@ class AdminDashboardController extends Controller
             'color' => $data['color'],
             'isActive' => (bool) ($data['isActive'] ?? false),
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ];
 
         if ($request->hasFile('image')) {
@@ -398,7 +398,7 @@ class AdminDashboardController extends Controller
             'imageUrl' => $data['imageUrl'] ?? null,
             'isActive' => (bool) ($data['isActive'] ?? true),
             'createdAt' => now()->toDateTimeString(),
-            'createdBy' => session('auth_uid'),
+            'createdBy' => session('admin_uid'),
         ]);
 
         $this->clearAdminCaches();
@@ -719,7 +719,7 @@ class AdminDashboardController extends Controller
                 'pendingReverification' => false,
                 'rejectionReason' => '', // an earlier rejection no longer applies
                 'verifiedAt' => now()->toDateTimeString(),
-                'verifiedBy' => session('auth_uid'),
+                'verifiedBy' => session('admin_uid'),
             ]);
 
             // Clear cache
@@ -757,7 +757,7 @@ class AdminDashboardController extends Controller
                 'pendingReverification' => false,
                 'rejectionReason' => $reason,
                 'rejectedAt' => now()->toDateTimeString(),
-                'rejectedBy' => session('auth_uid'),
+                'rejectedBy' => session('admin_uid'),
             ]);
 
             // Clear cache

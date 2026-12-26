@@ -6,12 +6,13 @@
 --}}
 @php
     $locale = app()->getLocale();
-    $loggedIn = check();
-    $role = $loggedIn ? session('auth_role') : null;
-    $dashboard = match ($role) {
-        'admin' => url('/admin/index'),
-        'patient', 'doctor' => route('dashboard'),
-        default => null,
+    // On admin URLs the admin login counts; elsewhere the site login.
+    $onAdmin = request()->is('admin', 'admin/*');
+    $loggedIn = $onAdmin ? (bool) session('admin_uid') : check();
+    $dashboard = match (true) {
+        ! $loggedIn => null,
+        $onAdmin => url('/admin/index'),
+        default => route('dashboard'),
     };
 @endphp
 <!DOCTYPE html>

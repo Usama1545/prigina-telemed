@@ -47,7 +47,7 @@ class AdminPatientController extends Controller
         $this->firestore->update('patients', $patientId, [
             'isActive'  => (bool) $data['isActive'],
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');

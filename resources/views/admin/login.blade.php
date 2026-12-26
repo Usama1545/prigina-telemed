@@ -98,8 +98,13 @@
             appId: "{{ config('services.firebase.app_id') }}"
         };
 
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
+        // A separate Firebase app that keeps no login in the browser: the
+        // admin panel logs in by its own server cookie, and this must not
+        // replace the site's Firebase login (a doctor or patient) in the
+        // same browser.
+        const adminApp = firebase.initializeApp(firebaseConfig, 'admin-login');
+        const auth = adminApp.auth();
+        const authReady = auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
 
         const adminLoginForm = document.getElementById('adminLoginForm');
         const emailInput = document.getElementById('email');
@@ -130,6 +135,7 @@
 
             try {
                 // Sign in with Firebase
+                await authReady;
                 const result = await auth.signInWithEmailAndPassword(email, password);
                 const idToken = await result.user.getIdToken();
                 const refreshToken = result.user.refreshToken;

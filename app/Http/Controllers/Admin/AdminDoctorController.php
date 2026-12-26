@@ -80,7 +80,7 @@ class AdminDoctorController extends Controller
         $this->firestore->update('doctors', $doctorId, [
             'isActive' => (bool) $data['isActive'],
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');
@@ -100,7 +100,7 @@ class AdminDoctorController extends Controller
         $this->firestore->update('doctors', $doctorId, [
             'isTopDoctor' => (bool) $data['isTopDoctor'],
             'updatedAt' => now()->toDateTimeString(),
-            'updatedBy' => session('auth_uid'),
+            'updatedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');
@@ -121,7 +121,7 @@ class AdminDoctorController extends Controller
         $entries = CountriesOfPractice::of($doctor)
             ?: array_filter([CountriesOfPractice::fromLegacy($doctor)]);
         $countries = $entries
-            ? CountriesOfPractice::fields(CountriesOfPractice::approvePending($entries, Carbon::now('UTC'), session('auth_uid')))
+            ? CountriesOfPractice::fields(CountriesOfPractice::approvePending($entries, Carbon::now('UTC'), session('admin_uid')))
             : [];
 
         $this->firestore->update('doctors', $doctorId, [
@@ -132,7 +132,7 @@ class AdminDoctorController extends Controller
             'pendingReverification' => false,
             'rejectionReason' => '', // an earlier rejection no longer applies
             'verifiedAt' => now()->toDateTimeString(),
-            'verifiedBy' => session('auth_uid'),
+            'verifiedBy' => session('admin_uid'),
         ]);
         DoctorDirectory::forget();
 
@@ -156,7 +156,7 @@ class AdminDoctorController extends Controller
             'pendingReverification' => false,
             'rejectionReason' => $request->input('reason', 'Not specified'),
             'rejectedAt' => now()->toDateTimeString(),
-            'rejectedBy' => session('auth_uid'),
+            'rejectedBy' => session('admin_uid'),
         ]);
 
         Cache::forget('admin:stats');
@@ -187,7 +187,7 @@ class AdminDoctorController extends Controller
         try {
             $entries = CountriesOfPractice::review(
                 $entries, $entryId, $data['decision'], (string) ($data['reason'] ?? ''),
-                Carbon::now('UTC'), session('auth_uid'),
+                Carbon::now('UTC'), session('admin_uid'),
             );
         } catch (\InvalidArgumentException) {
             abort(404);
@@ -205,7 +205,7 @@ class AdminDoctorController extends Controller
                 'status' => 'approved',
                 'pendingReverification' => false,
                 'verifiedAt' => now()->toDateTimeString(),
-                'verifiedBy' => session('auth_uid'),
+                'verifiedBy' => session('admin_uid'),
             ];
             Cache::forget('admin:stats');
         }

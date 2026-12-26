@@ -98,10 +98,16 @@ abstract class BaseModel
 
     protected function authorize(string $action, array $data = null, bool $throw = true)
     {
-        $user = (object) [
-            'id' => session('auth_uid'),
-            'role' => session('auth_role'),
-        ];
+        // On admin pages act as the admin (set by AdminAuthMiddleware), even
+        // if this browser is also logged in to the site as someone else.
+        $adminUid = request()->attributes->get('admin_uid');
+
+        $user = $adminUid
+            ? (object) ['id' => $adminUid, 'role' => 'admin']
+            : (object) [
+                'id' => session('auth_uid'),
+                'role' => session('auth_role'),
+            ];
         if (!$user && $action === 'view') {
             return true;
         }

@@ -15,8 +15,12 @@
                 </div>
 
                 <div class="col-lg-8 col-xl-9">
+                    @php
+                        // After a failed validation, show what the patient entered, not the saved values.
+                        $selectedTimezone = old('timezone', $patient['timezone'] ?? '');
+                    @endphp
                     <form id="profileSettingsForm" action="{{ route('patient.settings.update') }}" method="POST"
-                        enctype="multipart/form-data">
+                        enctype="multipart/form-data" data-loading-form>
                         @csrf
                         @method('PUT')
                         <div class="card">
@@ -58,7 +62,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.name') }} <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="name" value="{{ $patient['name'] ?? '' }}"
+                                                <input type="text" name="name" value="{{ old('name', $patient['name'] ?? '') }}"
                                                     class="form-control">
                                             </div>
                                         </div>
@@ -66,7 +70,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.phone') }} <span
                                                         class="text-danger">*</span></label>
-                                                <input type="text" name="phone" value="{{ $patient['phone'] ?? '' }}"
+                                                <input type="text" name="phone" value="{{ old('phone', $patient['phone'] ?? '') }}"
                                                     class="form-control">
                                             </div>
                                         </div>
@@ -74,7 +78,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.email') }} <span
                                                         class="text-danger">*</span></label>
-                                                <input type="email" name="email" value="{{ $patient['email'] ?? '' }}"
+                                                <input type="email" name="email" value="{{ old('email', $patient['email'] ?? '') }}"
                                                     class="form-control">
                                             </div>
                                         </div>
@@ -116,13 +120,13 @@
                                                         </option>
 
                                                         <option value="male"
-                                                            {{ ($patient['gender'] ?? '') == 'male' ? 'selected' : '' }}>
+                                                            {{ old('gender', $patient['gender'] ?? '') == 'male' ? 'selected' : '' }}>
                                                             {{ __('app.profile.male') }}</option>
                                                         <option value="female"
-                                                            {{ ($patient['gender'] ?? '') == 'female' ? 'selected' : '' }}>
+                                                            {{ old('gender', $patient['gender'] ?? '') == 'female' ? 'selected' : '' }}>
                                                             {{ __('app.profile.female') }}</option>
                                                         <option value="other"
-                                                            {{ ($patient['gender'] ?? '') == 'other' ? 'selected' : '' }}>
+                                                            {{ old('gender', $patient['gender'] ?? '') == 'other' ? 'selected' : '' }}>
                                                             {{ __('app.profile.other') }}</option>
                                                     </select>
                                                 </div>
@@ -153,203 +157,203 @@
                                                     <!-- Americas -->
                                                     <optgroup label="Americas">
                                                         <option value="America/New_York"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/New_York' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/New_York' ? 'selected' : '' }}>
                                                             {{ tz_label('America/New_York', 'Eastern Time (US & Canada)') }}
                                                         </option>
                                                         <option value="America/Chicago"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Chicago' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Chicago' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Chicago', 'Central Time (US & Canada)') }}
                                                         </option>
                                                         <option value="America/Denver"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Denver' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Denver' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Denver', 'Mountain Time (US & Canada)') }}
                                                         </option>
                                                         <option value="America/Los_Angeles"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Los_Angeles' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Los_Angeles' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Los_Angeles', 'Pacific Time (US & Canada)') }}
                                                         </option>
                                                         <option value="America/Anchorage"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Anchorage' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Anchorage' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Anchorage', 'Alaska') }}</option>
                                                         <option value="Pacific/Honolulu"
-                                                            {{ ($patient['timezone'] ?? '') == 'Pacific/Honolulu' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Pacific/Honolulu' ? 'selected' : '' }}>
                                                             {{ tz_label('Pacific/Honolulu', 'Hawaii') }}</option>
                                                         <option value="America/Toronto"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Toronto' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Toronto' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Toronto', 'Toronto') }}</option>
                                                         <option value="America/Mexico_City"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Mexico_City' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Mexico_City' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Mexico_City', 'Mexico City') }}</option>
                                                         <option value="America/Bogota"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Bogota' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Bogota' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Bogota', 'Colombia') }}</option>
                                                         <option value="America/Caracas"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Caracas' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Caracas' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Caracas', 'Venezuela') }}</option>
                                                         <option value="America/Sao_Paulo"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Sao_Paulo' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Sao_Paulo' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Sao_Paulo', 'São Paulo') }}</option>
                                                         <option value="America/Buenos_Aires"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Buenos_Aires' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Buenos_Aires' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Buenos_Aires', 'Buenos Aires') }}</option>
                                                         <option value="America/Santiago"
-                                                            {{ ($patient['timezone'] ?? '') == 'America/Santiago' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'America/Santiago' ? 'selected' : '' }}>
                                                             {{ tz_label('America/Santiago', 'Santiago') }}</option>
                                                     </optgroup>
                                                     <!-- Europe -->
                                                     <optgroup label="Europe">
                                                         <option value="Europe/London"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/London' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/London' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/London', 'London (GMT/BST)') }}</option>
                                                         <option value="Europe/Paris"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Paris' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Paris' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Paris', 'Central European Time') }}
                                                         </option>
                                                         <option value="Europe/Berlin"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Berlin' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Berlin' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Berlin', 'Berlin') }}</option>
                                                         <option value="Europe/Amsterdam"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Amsterdam' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Amsterdam' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Amsterdam', 'Amsterdam') }}</option>
                                                         <option value="Europe/Madrid"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Madrid' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Madrid' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Madrid', 'Madrid') }}</option>
                                                         <option value="Europe/Rome"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Rome' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Rome' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Rome', 'Rome') }}</option>
                                                         <option value="Europe/Vienna"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Vienna' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Vienna' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Vienna', 'Vienna') }}</option>
                                                         <option value="Europe/Prague"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Prague' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Prague' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Prague', 'Prague') }}</option>
                                                         <option value="Europe/Budapest"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Budapest' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Budapest' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Budapest', 'Budapest') }}</option>
                                                         <option value="Europe/Warsaw"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Warsaw' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Warsaw' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Warsaw', 'Warsaw') }}</option>
                                                         <option value="Europe/Stockholm"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Stockholm' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Stockholm' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Stockholm', 'Stockholm') }}</option>
                                                         <option value="Europe/Oslo"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Oslo' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Oslo' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Oslo', 'Oslo') }}</option>
                                                         <option value="Europe/Copenhagen"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Copenhagen' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Copenhagen' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Copenhagen', 'Copenhagen') }}</option>
                                                         <option value="Europe/Dublin"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Dublin' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Dublin' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Dublin', 'Dublin') }}</option>
                                                         <option value="Europe/Lisbon"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Lisbon' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Lisbon' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Lisbon', 'Lisbon') }}</option>
                                                         <option value="Europe/Moscow"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Moscow' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Moscow' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Moscow', 'Moscow') }}</option>
                                                         <option value="Europe/Istanbul"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Istanbul' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Istanbul' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Istanbul', 'Istanbul') }}</option>
                                                         <option value="Europe/Athens"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Athens' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Athens' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Athens', 'Athens') }}</option>
                                                         <option value="Europe/Helsinki"
-                                                            {{ ($patient['timezone'] ?? '') == 'Europe/Helsinki' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Europe/Helsinki' ? 'selected' : '' }}>
                                                             {{ tz_label('Europe/Helsinki', 'Helsinki') }}</option>
                                                     </optgroup>
                                                     <!-- Africa -->
                                                     <optgroup label="Africa">
                                                         <option value="Africa/Cairo"
-                                                            {{ ($patient['timezone'] ?? '') == 'Africa/Cairo' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Africa/Cairo' ? 'selected' : '' }}>
                                                             {{ tz_label('Africa/Cairo', 'Cairo') }}</option>
                                                         <option value="Africa/Johannesburg"
-                                                            {{ ($patient['timezone'] ?? '') == 'Africa/Johannesburg' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Africa/Johannesburg' ? 'selected' : '' }}>
                                                             {{ tz_label('Africa/Johannesburg', 'Johannesburg') }}</option>
                                                         <option value="Africa/Lagos"
-                                                            {{ ($patient['timezone'] ?? '') == 'Africa/Lagos' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Africa/Lagos' ? 'selected' : '' }}>
                                                             {{ tz_label('Africa/Lagos', 'Lagos') }}</option>
                                                         <option value="Africa/Nairobi"
-                                                            {{ ($patient['timezone'] ?? '') == 'Africa/Nairobi' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Africa/Nairobi' ? 'selected' : '' }}>
                                                             {{ tz_label('Africa/Nairobi', 'Nairobi') }}</option>
                                                         <option value="Africa/Casablanca"
-                                                            {{ ($patient['timezone'] ?? '') == 'Africa/Casablanca' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Africa/Casablanca' ? 'selected' : '' }}>
                                                             {{ tz_label('Africa/Casablanca', 'Casablanca') }}</option>
                                                     </optgroup>
                                                     <!-- Middle East -->
                                                     <optgroup label="Middle East">
                                                         <option value="Asia/Dubai"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Dubai' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Dubai' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Dubai', 'Dubai (Gulf Standard Time)') }}
                                                         </option>
                                                         <option value="Asia/Baghdad"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Baghdad' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Baghdad' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Baghdad', 'Baghdad') }}</option>
                                                         <option value="Asia/Jerusalem"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Jerusalem' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Jerusalem' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Jerusalem', 'Jerusalem') }}</option>
                                                         <option value="Asia/Tehran"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Tehran' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Tehran' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Tehran', 'Tehran') }}</option>
                                                     </optgroup>
                                                     <!-- Asia -->
                                                     <optgroup label="Asia">
                                                         <option value="Asia/Kolkata"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Kolkata' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Kolkata' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Kolkata', 'India Standard Time') }}</option>
                                                         <option value="Asia/Bangkok"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Bangkok' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Bangkok' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Bangkok', 'Indochina Time') }}</option>
                                                         <option value="Asia/Ho_Chi_Minh"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Ho_Chi_Minh' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Ho_Chi_Minh' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Ho_Chi_Minh', 'Ho Chi Minh City') }}
                                                         </option>
                                                         <option value="Asia/Hong_Kong"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Hong_Kong' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Hong_Kong' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Hong_Kong', 'Hong Kong') }}</option>
                                                         <option value="Asia/Singapore"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Singapore' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Singapore' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Singapore', 'Singapore') }}</option>
                                                         <option value="Asia/Tokyo"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Tokyo' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Tokyo' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Tokyo', 'Tokyo') }}</option>
                                                         <option value="Asia/Seoul"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Seoul' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Seoul' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Seoul', 'Seoul') }}</option>
                                                         <option value="Asia/Shanghai"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Shanghai' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Shanghai' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Shanghai', 'Shanghai') }}</option>
                                                         <option value="Asia/Manila"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Manila' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Manila' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Manila', 'Manila') }}</option>
                                                         <option value="Asia/Kuala_Lumpur"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Kuala_Lumpur' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Kuala_Lumpur' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Kuala_Lumpur', 'Kuala Lumpur') }}</option>
                                                         <option value="Asia/Karachi"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Karachi' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Karachi' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Karachi', 'Karachi') }}</option>
                                                         <option value="Asia/Kathmandu"
-                                                            {{ ($patient['timezone'] ?? '') == 'Asia/Kathmandu' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Asia/Kathmandu' ? 'selected' : '' }}>
                                                             {{ tz_label('Asia/Kathmandu', 'Kathmandu') }}</option>
                                                     </optgroup>
                                                     <!-- Oceania -->
                                                     <optgroup label="Oceania">
                                                         <option value="Australia/Sydney"
-                                                            {{ ($patient['timezone'] ?? '') == 'Australia/Sydney' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Australia/Sydney' ? 'selected' : '' }}>
                                                             {{ tz_label('Australia/Sydney', 'Sydney') }}</option>
                                                         <option value="Australia/Melbourne"
-                                                            {{ ($patient['timezone'] ?? '') == 'Australia/Melbourne' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Australia/Melbourne' ? 'selected' : '' }}>
                                                             {{ tz_label('Australia/Melbourne', 'Melbourne') }}</option>
                                                         <option value="Australia/Brisbane"
-                                                            {{ ($patient['timezone'] ?? '') == 'Australia/Brisbane' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Australia/Brisbane' ? 'selected' : '' }}>
                                                             {{ tz_label('Australia/Brisbane', 'Brisbane') }}</option>
                                                         <option value="Australia/Perth"
-                                                            {{ ($patient['timezone'] ?? '') == 'Australia/Perth' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Australia/Perth' ? 'selected' : '' }}>
                                                             {{ tz_label('Australia/Perth', 'Perth') }}</option>
                                                         <option value="Pacific/Auckland"
-                                                            {{ ($patient['timezone'] ?? '') == 'Pacific/Auckland' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Pacific/Auckland' ? 'selected' : '' }}>
                                                             {{ tz_label('Pacific/Auckland', 'New Zealand') }}</option>
                                                         <option value="Pacific/Fiji"
-                                                            {{ ($patient['timezone'] ?? '') == 'Pacific/Fiji' ? 'selected' : '' }}>
+                                                            {{ $selectedTimezone == 'Pacific/Fiji' ? 'selected' : '' }}>
                                                             {{ tz_label('Pacific/Fiji', 'Fiji') }}</option>
                                                     </optgroup>
                                                 </select>
@@ -377,7 +381,7 @@
                                                     </option>
                                                     @foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodGroup)
                                                         <option value="{{ $bloodGroup }}"
-                                                            {{ ($patient['bloodGroup'] ?? '') == $bloodGroup ? 'selected' : '' }}>
+                                                            {{ old('bloodGroup', $patient['bloodGroup'] ?? '') == $bloodGroup ? 'selected' : '' }}>
                                                             {{ $bloodGroup }}</option>
                                                     @endforeach
                                                 </select>
@@ -387,7 +391,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.height') }}</label>
                                                 <input type="text" name="height"
-                                                    value="{{ $patient['height'] ?? '' }}"
+                                                    value="{{ old('height', $patient['height'] ?? '') }}"
                                                     placeholder="{{ __('app.profile.height_placeholder') }}"
                                                     class="form-control">
                                             </div>
@@ -396,7 +400,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.weight') }}</label>
                                                 <input type="text" name="weight"
-                                                    value="{{ $patient['weight'] ?? '' }}"
+                                                    value="{{ old('weight', $patient['weight'] ?? '') }}"
                                                     placeholder="{{ __('app.profile.weight_placeholder') }}"
                                                     class="form-control">
                                             </div>
@@ -405,7 +409,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label">{{ __('app.profile.allergies') }}</label>
                                                 <input type="text" name="allergies"
-                                                    value="{{ $patient['allergies'] ?? '' }}"
+                                                    value="{{ old('allergies', $patient['allergies'] ?? '') }}"
                                                     placeholder="{{ __('app.profile.allergies_placeholder') }}"
                                                     class="form-control">
                                             </div>
@@ -415,7 +419,7 @@
                                                 <label
                                                     class="form-label">{{ __('app.profile.medical_conditions') }}</label>
                                                 <textarea name="medicalConditions" rows="3"
-                                                    placeholder="{{ __('app.profile.medical_conditions_placeholder') }}" class="form-control">{{ $patient['medicalConditions'] ?? '' }}</textarea>
+                                                    placeholder="{{ __('app.profile.medical_conditions_placeholder') }}" class="form-control">{{ old('medicalConditions', $patient['medicalConditions'] ?? '') }}</textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -423,9 +427,7 @@
                                 <div class="modal-btn text-end">
                                     <button type="submit" id="profileSaveBtn"
                                         class="btn btn-md btn-primary-gradient rounded-pill">
-                                        <span id="profileSaveBtnText">{{ __('app.profile.save_changes') }}</span>
-                                        <span id="profileSaveBtnSpinner"
-                                            class="spinner-border spinner-border-sm ms-2 d-none"></span>
+                                        {{ __('app.profile.save_changes') }}
                                     </button>
                                 </div>
                             </div>
@@ -439,7 +441,7 @@
                                     <h5>{{ __('app.profile.change_password') }}</h5>
                                 </div>
                                 <form id="changePasswordForm" action="{{ route('patient.settings.changepassword') }}"
-                                    method="post">
+                                    method="post" data-loading-form>
                                     @csrf
                                     @method('PUT')
                                     <div class="row">
@@ -478,9 +480,7 @@
                                             class="btn btn-md btn-light rounded-pill">{{ __('app.common.cancel') }}</a>
                                         <button type="submit" id="passwordSaveBtn"
                                             class="btn btn-md btn-primary-gradient rounded-pill">
-                                            <span id="passwordSaveBtnText">{{ __('app.profile.save_changes') }}</span>
-                                            <span id="passwordSaveBtnSpinner"
-                                                class="spinner-border spinner-border-sm ms-2 d-none"></span>
+                                            {{ __('app.profile.save_changes') }}
                                         </button>
                                     </div>
                                 </form>
@@ -665,25 +665,7 @@
                 });
             }
 
-            function showLoadingOnSubmit(formId, btnId, textId, spinnerId) {
-                const form = document.getElementById(formId);
-                const btn = document.getElementById(btnId);
-                const text = document.getElementById(textId);
-                const spinner = document.getElementById(spinnerId);
-
-                if (form && btn && text && spinner) {
-                    form.addEventListener('submit', function() {
-                        btn.disabled = true;
-                        spinner.classList.remove('d-none');
-                        text.innerText = '{{ __('app.common.loading') }}';
-                    });
-                }
-            }
-
-            showLoadingOnSubmit('profileSettingsForm', 'profileSaveBtn', 'profileSaveBtnText',
-                'profileSaveBtnSpinner');
-            showLoadingOnSubmit('changePasswordForm', 'passwordSaveBtn', 'passwordSaveBtnText',
-                'passwordSaveBtnSpinner');
+            // Save buttons show a loading state via data-loading-form (layouts.mainlayout).
 
             const deleteAccountForm = document.getElementById('deleteAccountForm');
             if (deleteAccountForm) {

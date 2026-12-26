@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\FirebaseSession;
+use App\Services\AdminFirebaseSession;
 use App\Services\FirestoreService;
 use Closure;
 use Illuminate\Http\Request;
@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Admin routes: needs a valid, unrevoked login cookie whose user is an
- * active admin.
+ * Admin routes: needs a valid, unrevoked admin login cookie (its own, apart
+ * from the site's) whose user is an active admin.
  */
 class AdminAuthMiddleware
 {
@@ -20,7 +20,7 @@ class AdminAuthMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $session = app(FirebaseSession::class);
+        $session = app(AdminFirebaseSession::class);
         $state = $session->resolve($request);
 
         if (! $state) {
@@ -42,7 +42,9 @@ class AdminAuthMiddleware
             // session has already confirmed.
             Log::warning('Admin lookup failed: '.$e->getMessage());
 
-            if (session('auth_role') === 'admin') {
+            if (session('admin_uid') === $uid) {
+                $request->attributes->set('admin_uid', $uid);
+
                 return $next($request);
             }
 
@@ -59,18 +61,15 @@ class AdminAuthMiddleware
         }
 
         session([
-            'auth_uid' => $uid,
-            'auth_email' => $state['email'] ?? session('auth_email'),
-            'auth_role' => 'admin',
+            'admin_uid' => $uid,
+            'admin_email' => $state['email'] ?? session('admin_email'),
             'admin_name' => $admin['name'] ?? session('admin_name', 'Admin'),
             'is_super_admin' => $admin['isSuperAdmin'] ?? false,
         ]);
 
-        $request->merge([
-            'auth_uid' => $uid,
-            'auth_role' => 'admin',
-            'admin_data' => $admin,
-        ]);
+        // Tells the models (BaseModel::authorize) this request acts as the
+        // admin, not as whoever is logged in to the site in this browser.
+        $request->attributes->set('admin_uid', $uid);
 
         return $next($request);
     }

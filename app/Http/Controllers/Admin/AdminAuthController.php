@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\FirebaseAuthService;
-use App\Services\FirebaseSession;
+use App\Services\AdminFirebaseSession;
 use App\Services\FirestoreService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -24,10 +24,10 @@ class AdminAuthController extends Controller
     /**
      * Show admin login form
      */
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        // Redirect to dashboard if already logged in
-        if (check() && session('auth_role') === 'admin') {
+        // Redirect to dashboard if already logged in to the admin panel
+        if (app(AdminFirebaseSession::class)->resolve($request) && session('admin_uid')) {
             return redirect('/admin/index');
         }
 
@@ -70,9 +70,8 @@ class AdminAuthController extends Controller
                     ->withInput($request->except('password'));
             }
 
-            app(FirebaseSession::class)->logIn($request, $token, $uid, [
-                'auth_email' => $email,
-                'auth_role' => 'admin',
+            app(AdminFirebaseSession::class)->logIn($request, $token, $uid, [
+                'admin_email' => $email,
                 'admin_name' => $admin['name'] ?? '',
                 'is_super_admin' => $admin['isSuperAdmin'] ?? false,
             ]);
@@ -113,9 +112,8 @@ class AdminAuthController extends Controller
                 return response()->json(['error' => 'Admin account not found or inactive'], 403);
             }
 
-            app(FirebaseSession::class)->logIn($request, $token, $uid, [
-                'auth_email' => $verified->claims()->get('email'),
-                'auth_role' => 'admin',
+            app(AdminFirebaseSession::class)->logIn($request, $token, $uid, [
+                'admin_email' => $verified->claims()->get('email'),
                 'admin_name' => $admin['name'] ?? '',
                 'is_super_admin' => $admin['isSuperAdmin'] ?? false,
             ]);
@@ -143,9 +141,9 @@ class AdminAuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $adminEmail = session('auth_email');
+        $adminEmail = session('admin_email');
 
-        app(FirebaseSession::class)->logOut($request);
+        app(AdminFirebaseSession::class)->logOut($request);
 
         if ($adminEmail) {
             Log::info("Admin logout: {$adminEmail}");
@@ -166,8 +164,8 @@ class AdminAuthController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $uid = session('auth_uid');
-        $email = session('auth_email');
+        $uid = session('admin_uid');
+        $email = session('admin_email');
 
         if (! $uid || ! $email) {
             return back()->withErrors(['current_password' => 'Session expired. Please log in again.']);
@@ -193,13 +191,13 @@ class AdminAuthController extends Controller
      */
     public function getCurrentAdmin()
     {
-        if (session('auth_role') !== 'admin') {
+        if (! session('admin_uid')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         return response()->json([
-            'uid' => session('auth_uid'),
-            'email' => session('auth_email'),
+            'uid' => session('admin_uid'),
+            'email' => session('admin_email'),
             'name' => session('admin_name'),
             'isSuperAdmin' => session('is_super_admin', false),
         ]);

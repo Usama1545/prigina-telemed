@@ -42,11 +42,22 @@
                         <h5>{{ __('app.profile.photo') }}</h5>
                     </div>
 
-                    <form action="{{ route('doctor.settings.update') }}" method="POST" enctype="multipart/form-data">
+                    @php
+                        // After a failed validation, show what the doctor entered, not the saved values.
+                        $selectedTimezone = old('timezone_select', old('timezone', current_user()['timezone'] ?? ''));
+                        $workingDays = old('workingDays', $workingDays ?? []);
+                        $workingHours = old('workingHours', $workingHours ?? []);
+                        $breaks = old('breaks') !== null
+                            ? array_values(array_filter(explode(',', old('breaks'))))
+                            : $breaks ?? [];
+                    @endphp
+
+                    <form id="doctorProfileForm" action="{{ route('doctor.settings.update') }}" method="POST"
+                        enctype="multipart/form-data" data-loading-form>
 
                         @csrf
                         @method('POST')
-                        <input type="hidden" name="timezone" id="timezone">
+                        <input type="hidden" name="timezone" id="timezone" value="{{ $selectedTimezone }}">
                         <!-- Profile Image -->
                         <div class="setting-card bg-white">
                             <label for="profilePhotoInput" class="form-label mb-2" style="cursor: pointer">{{ __('app.profile.photo') }}</label>
@@ -300,11 +311,18 @@
                                                 $
                                             </span>
 
-                                            <input type="number" name="consultationFee" class="form-control"
-                                                value="{{ current_user()['consultationFee'] ?? '' }}" min="0"
-                                                step="0.01" required>
+                                            <input type="number" name="consultationFee" id="consultationFeeInput"
+                                                class="form-control @error('consultationFee') is-invalid @enderror"
+                                                value="{{ old('consultationFee', current_user()['consultationFee'] ?? '') }}"
+                                                min="{{ \App\Http\Controllers\BookingController::MIN_CONSULTATION_FEE }}"
+                                                step="1" required>
 
                                         </div>
+                                        @error('consultationFee')
+                                            <div class="text-danger small mt-1">{{ $message }}</div>
+                                        @else
+                                            <small class="text-muted">{{ __('app.profile.consultation_fee_min_hint') }}</small>
+                                        @enderror
                                     </div>
 
                                     <!-- Timezone -->
@@ -318,200 +336,200 @@
                                             <!-- Americas -->
                                             <optgroup label="Americas">
                                                 <option value="America/New_York"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/New_York' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/New_York' ? 'selected' : '' }}>
                                                     {{ tz_label('America/New_York', 'Eastern Time (US & Canada)') }}
                                                 </option>
                                                 <option value="America/Chicago"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Chicago' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Chicago' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Chicago', 'Central Time (US & Canada)') }}
                                                 </option>
                                                 <option value="America/Denver"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Denver' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Denver' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Denver', 'Mountain Time (US & Canada)') }}
                                                 </option>
                                                 <option value="America/Los_Angeles"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Los_Angeles' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Los_Angeles' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Los_Angeles', 'Pacific Time (US & Canada)') }}
                                                 </option>
                                                 <option value="America/Anchorage"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Anchorage' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Anchorage' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Anchorage', 'Alaska') }}</option>
                                                 <option value="Pacific/Honolulu"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Pacific/Honolulu' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Pacific/Honolulu' ? 'selected' : '' }}>
                                                     {{ tz_label('Pacific/Honolulu', 'Hawaii') }}</option>
                                                 <option value="America/Toronto"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Toronto' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Toronto' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Toronto', 'Toronto') }}</option>
                                                 <option value="America/Mexico_City"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Mexico_City' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Mexico_City' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Mexico_City', 'Mexico City') }}</option>
                                                 <option value="America/Bogota"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Bogota' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Bogota' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Bogota', 'Colombia') }}</option>
                                                 <option value="America/Caracas"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Caracas' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Caracas' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Caracas', 'Venezuela') }}</option>
                                                 <option value="America/Sao_Paulo"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Sao_Paulo' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Sao_Paulo' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Sao_Paulo', 'São Paulo') }}</option>
                                                 <option value="America/Buenos_Aires"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Buenos_Aires' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Buenos_Aires' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Buenos_Aires', 'Buenos Aires') }}</option>
                                                 <option value="America/Santiago"
-                                                    {{ (current_user()['timezone'] ?? '') == 'America/Santiago' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'America/Santiago' ? 'selected' : '' }}>
                                                     {{ tz_label('America/Santiago', 'Santiago') }}</option>
                                             </optgroup>
                                             <!-- Europe -->
                                             <optgroup label="Europe">
                                                 <option value="Europe/London"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/London' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/London' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/London', 'London (GMT/BST)') }}</option>
                                                 <option value="Europe/Paris"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Paris' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Paris' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Paris', 'Central European Time') }}</option>
                                                 <option value="Europe/Berlin"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Berlin' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Berlin' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Berlin', 'Berlin') }}</option>
                                                 <option value="Europe/Amsterdam"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Amsterdam' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Amsterdam' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Amsterdam', 'Amsterdam') }}</option>
                                                 <option value="Europe/Madrid"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Madrid' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Madrid' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Madrid', 'Madrid') }}</option>
                                                 <option value="Europe/Rome"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Rome' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Rome' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Rome', 'Rome') }}</option>
                                                 <option value="Europe/Vienna"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Vienna' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Vienna' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Vienna', 'Vienna') }}</option>
                                                 <option value="Europe/Prague"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Prague' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Prague' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Prague', 'Prague') }}</option>
                                                 <option value="Europe/Budapest"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Budapest' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Budapest' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Budapest', 'Budapest') }}</option>
                                                 <option value="Europe/Warsaw"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Warsaw' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Warsaw' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Warsaw', 'Warsaw') }}</option>
                                                 <option value="Europe/Stockholm"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Stockholm' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Stockholm' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Stockholm', 'Stockholm') }}</option>
                                                 <option value="Europe/Oslo"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Oslo' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Oslo' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Oslo', 'Oslo') }}</option>
                                                 <option value="Europe/Copenhagen"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Copenhagen' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Copenhagen' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Copenhagen', 'Copenhagen') }}</option>
                                                 <option value="Europe/Dublin"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Dublin' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Dublin' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Dublin', 'Dublin') }}</option>
                                                 <option value="Europe/Lisbon"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Lisbon' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Lisbon' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Lisbon', 'Lisbon') }}</option>
                                                 <option value="Europe/Moscow"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Moscow' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Moscow' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Moscow', 'Moscow') }}</option>
                                                 <option value="Europe/Istanbul"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Istanbul' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Istanbul' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Istanbul', 'Istanbul') }}</option>
                                                 <option value="Europe/Athens"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Athens' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Athens' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Athens', 'Athens') }}</option>
                                                 <option value="Europe/Helsinki"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Europe/Helsinki' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Europe/Helsinki' ? 'selected' : '' }}>
                                                     {{ tz_label('Europe/Helsinki', 'Helsinki') }}</option>
                                             </optgroup>
                                             <!-- Africa -->
                                             <optgroup label="Africa">
                                                 <option value="Africa/Cairo"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Africa/Cairo' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Africa/Cairo' ? 'selected' : '' }}>
                                                     {{ tz_label('Africa/Cairo', 'Cairo') }}</option>
                                                 <option value="Africa/Johannesburg"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Africa/Johannesburg' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Africa/Johannesburg' ? 'selected' : '' }}>
                                                     {{ tz_label('Africa/Johannesburg', 'Johannesburg') }}</option>
                                                 <option value="Africa/Lagos"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Africa/Lagos' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Africa/Lagos' ? 'selected' : '' }}>
                                                     {{ tz_label('Africa/Lagos', 'Lagos') }}</option>
                                                 <option value="Africa/Nairobi"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Africa/Nairobi' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Africa/Nairobi' ? 'selected' : '' }}>
                                                     {{ tz_label('Africa/Nairobi', 'Nairobi') }}</option>
                                                 <option value="Africa/Casablanca"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Africa/Casablanca' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Africa/Casablanca' ? 'selected' : '' }}>
                                                     {{ tz_label('Africa/Casablanca', 'Casablanca') }}</option>
                                             </optgroup>
                                             <!-- Middle East -->
                                             <optgroup label="Middle East">
                                                 <option value="Asia/Dubai"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Dubai' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Dubai' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Dubai', 'Dubai (Gulf Standard Time)') }}</option>
                                                 <option value="Asia/Baghdad"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Baghdad' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Baghdad' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Baghdad', 'Baghdad') }}</option>
                                                 <option value="Asia/Jerusalem"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Jerusalem' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Jerusalem' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Jerusalem', 'Jerusalem') }}</option>
                                                 <option value="Asia/Tehran"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Tehran' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Tehran' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Tehran', 'Tehran') }}</option>
                                             </optgroup>
                                             <!-- Asia -->
                                             <optgroup label="Asia">
                                                 <option value="Asia/Kolkata"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Kolkata' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Kolkata' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Kolkata', 'India Standard Time') }}</option>
                                                 <option value="Asia/Bangkok"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Bangkok' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Bangkok' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Bangkok', 'Indochina Time') }}</option>
                                                 <option value="Asia/Ho_Chi_Minh"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Ho_Chi_Minh' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Ho_Chi_Minh' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Ho_Chi_Minh', 'Ho Chi Minh City') }}</option>
                                                 <option value="Asia/Hong_Kong"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Hong_Kong' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Hong_Kong' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Hong_Kong', 'Hong Kong') }}</option>
                                                 <option value="Asia/Singapore"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Singapore' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Singapore' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Singapore', 'Singapore') }}</option>
                                                 <option value="Asia/Tokyo"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Tokyo' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Tokyo' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Tokyo', 'Tokyo') }}</option>
                                                 <option value="Asia/Seoul"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Seoul' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Seoul' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Seoul', 'Seoul') }}</option>
                                                 <option value="Asia/Shanghai"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Shanghai' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Shanghai' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Shanghai', 'Shanghai') }}</option>
                                                 <option value="Asia/Manila"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Manila' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Manila' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Manila', 'Manila') }}</option>
                                                 <option value="Asia/Kuala_Lumpur"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Kuala_Lumpur' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Kuala_Lumpur' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Kuala_Lumpur', 'Kuala Lumpur') }}</option>
                                                 <option value="Asia/Karachi"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Karachi' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Karachi' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Karachi', 'Karachi') }}</option>
                                                 <option value="Asia/Kathmandu"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Asia/Kathmandu' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Asia/Kathmandu' ? 'selected' : '' }}>
                                                     {{ tz_label('Asia/Kathmandu', 'Kathmandu') }}</option>
                                             </optgroup>
                                             <!-- Oceania -->
                                             <optgroup label="Oceania">
                                                 <option value="Australia/Sydney"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Australia/Sydney' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Australia/Sydney' ? 'selected' : '' }}>
                                                     {{ tz_label('Australia/Sydney', 'Sydney') }}</option>
                                                 <option value="Australia/Melbourne"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Australia/Melbourne' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Australia/Melbourne' ? 'selected' : '' }}>
                                                     {{ tz_label('Australia/Melbourne', 'Melbourne') }}</option>
                                                 <option value="Australia/Brisbane"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Australia/Brisbane' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Australia/Brisbane' ? 'selected' : '' }}>
                                                     {{ tz_label('Australia/Brisbane', 'Brisbane') }}</option>
                                                 <option value="Australia/Perth"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Australia/Perth' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Australia/Perth' ? 'selected' : '' }}>
                                                     {{ tz_label('Australia/Perth', 'Perth') }}</option>
                                                 <option value="Pacific/Auckland"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Pacific/Auckland' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Pacific/Auckland' ? 'selected' : '' }}>
                                                     {{ tz_label('Pacific/Auckland', 'New Zealand') }}</option>
                                                 <option value="Pacific/Fiji"
-                                                    {{ (current_user()['timezone'] ?? '') == 'Pacific/Fiji' ? 'selected' : '' }}>
+                                                    {{ $selectedTimezone == 'Pacific/Fiji' ? 'selected' : '' }}>
                                                     {{ tz_label('Pacific/Fiji', 'Fiji') }}</option>
                                             </optgroup>
                                         </select>
@@ -568,7 +586,7 @@
             ],
         ] as $day)
                                             <option value="{{ $day['value'] }}"
-                                                {{ $day['value'] == current_user()['slotDuration'] ? 'selected' : '' }}>
+                                                {{ $day['value'] == old('slotDuration', current_user()['slotDuration'] ?? '') ? 'selected' : '' }}>
                                                 {{ $day['label'] }}
                                             </option>
                                         @endforeach
@@ -864,10 +882,23 @@
                 }
             });
 
-            // Set default timezone if not already set
+            // Default to the browser's timezone only when none is saved or picked.
             if (!document.getElementById('timezone').value) {
                 document.getElementById('timezone').value =
                     Intl.DateTimeFormat().resolvedOptions().timeZone;
+            }
+
+            // Explain the minimum fee in our words, before the form is sent.
+            const feeInput = document.getElementById('consultationFeeInput');
+            if (feeInput) {
+                const feeMessage = @json(__('app.profile.consultation_fee_min'));
+                const checkFee = function() {
+                    feeInput.setCustomValidity(
+                        feeInput.validity.rangeUnderflow || feeInput.validity.stepMismatch ? feeMessage : ''
+                    );
+                };
+                feeInput.addEventListener('input', checkFee);
+                checkFee();
             }
         });
     </script>
@@ -937,7 +968,7 @@
         });
 
         // Form submission handler
-        document.querySelector('form').addEventListener('submit', function() {
+        document.getElementById('doctorProfileForm').addEventListener('submit', function() {
             let breaks = [];
 
             document.querySelectorAll('.break-row').forEach(row => {

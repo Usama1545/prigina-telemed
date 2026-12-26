@@ -68,7 +68,7 @@ class AdminSecondOpinionController extends Controller
             return back()->with('error', 'Report cannot be approved in its current status.');
         }
 
-        $adminId = session('auth_uid');
+        $adminId = session('admin_uid');
 
         $this->firestore->update('second_opinion_reports', $id, [
             'status' => 'approved',
@@ -94,7 +94,7 @@ class AdminSecondOpinionController extends Controller
             return back()->with('error', 'Report cannot be sent for revision in its current status.');
         }
 
-        $adminId = session('auth_uid');
+        $adminId = session('admin_uid');
 
         $this->firestore->update('second_opinion_reports', $id, [
             'status' => 'revision_requested',

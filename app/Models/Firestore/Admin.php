@@ -42,7 +42,7 @@ class Admin extends BaseModel
      */
     public function hasPermission(string $permission): bool
     {
-        $adminId = session('auth_uid');
+        $adminId = session('admin_uid');
         if (!$adminId) {
             return false;
         }
@@ -61,7 +61,7 @@ class Admin extends BaseModel
      */
     public function isSuperAdmin($uid = null): bool
     {
-        $adminId = $uid ?? session('auth_uid');
+        $adminId = $uid ?? session('admin_uid');
         if (!$adminId) {
             return false;
         }

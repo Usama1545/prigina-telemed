@@ -73,7 +73,7 @@ class AppointmentPaymentService
                 'payoutStatus' => 'released',
                 'stripeTransferId' => $transfer->id,
                 'payoutReleasedAt' => now()->toDateTimeString(),
-                'updatedBy' => session('auth_uid'),
+                'updatedBy' => session('admin_uid'),
             ]);
 
             // doctor_revenue holds cents, like the records the
@@ -129,7 +129,7 @@ class AppointmentPaymentService
                 'payoutStatus' => 'refunded',
                 'stripeRefundId' => $refund->id,
                 'payoutRefundedAt' => now()->toDateTimeString(),
-                'updatedBy' => session('auth_uid'),
+                'updatedBy' => session('admin_uid'),
             ]);
 
             Cache::forget('admin:stats');
