@@ -367,13 +367,9 @@
                                             $aWhen = appointment_when($appt, $appt['doctorTimezone'] ?? 'UTC');
                                             $aDate = $appt['appointmentDate'] ?? $aWhen['date'];
                                             $aTime = $aWhen['label'];
-                                            $aStatus = $appt['status'] ?? 'pending';
-                                            $aPay = $appt['paymentStatus'] ?? 'pending';
-                                            $aPayout = $appt['payoutStatus'] ?? 'held';
+                                            ['state' => $aStatus, 'paymentLabel' => $aPay, 'payoutState' => $aPayout,
+                                                'canRelease' => $aCanRelease, 'canRefund' => $aCanRefund] = \App\Support\AppointmentState::display($appt);
                                             $aId = $appt['id'] ?? ($appt['documentId'] ?? '');
-                                            $aDone = in_array($aStatus, ['completed', 'completedPaid']);
-                                            $aCanRelease = $aDone && !in_array($aPayout, ['released', 'refunded']);
-                                            $aCanRefund = $aDone && !in_array($aPayout, ['released', 'refunded']);
                                         @endphp
                                         <tr>
                                             <td>
@@ -398,10 +394,10 @@
                                                     @csrf @method('PATCH')
                                                     <select name="status" class="form-select-sm"
                                                         onchange="this.form.submit()">
-                                                        @foreach (['pending', 'confirmed', 'completed', 'completedPaid', 'cancelled'] as $opt)
+                                                        @foreach (\App\Support\AppointmentState::STATUSES as $opt)
                                                             <option value="{{ $opt }}"
                                                                 {{ $aStatus === $opt ? 'selected' : '' }}>
-                                                                {{ $opt === 'completedPaid' ? 'Completed & Paid' : ucfirst($opt) }}
+                                                                {{ \App\Support\AppointmentState::statusLabel($opt) }}
                                                             </option>
                                                         @endforeach
                                                     </select>
@@ -410,8 +406,8 @@
                                             <td>
                                                 ${{ number_format((float) ($appt['amount'] ?? 0), 2) }}
                                                 <span
-                                                    class="badge {{ $aPay === 'completed' ? 'bg-success' : 'bg-secondary' }}">
-                                                    {{ $aPay === 'completed' ? 'Paid' : 'Unpaid' }}
+                                                    class="badge {{ ['Paid' => 'bg-success', 'Refunded' => 'bg-danger'][$aPay] ?? 'bg-secondary' }}">
+                                                    {{ $aPay }}
                                                 </span>
                                             </td>
                                             <td>

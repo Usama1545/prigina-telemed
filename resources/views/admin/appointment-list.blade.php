@@ -62,13 +62,13 @@
                         'val' => 'completed',
                     ],
                     [
-                        'label' => 'Pending',
+                        'label' => 'Awaiting payment',
                         'count' => $stats['pending'],
                         'icon' => 'fe-clock',
                         'color' => '#f59e0b',
                         'bg' => 'rgba(245,158,11,.1)',
                         'type' => 'status',
-                        'val' => 'pending',
+                        'val' => 'pending_payment',
                     ],
                     [
                         'label' => 'Confirmed',
@@ -130,10 +130,9 @@
                                     <label class="form-label fw-semibold mb-1 small">Status</label>
                                     <select id="statusFilter" class="form-select form-select-sm" style="min-width:150px">
                                         <option value="">All Statuses</option>
-                                        <option value="pending">Pending</option>
+                                        <option value="pending_payment">Awaiting payment</option>
                                         <option value="confirmed">Confirmed</option>
                                         <option value="completed">Completed</option>
-                                        <option value="completedPaid">Completed &amp; Paid</option>
                                         <option value="cancelled">Cancelled</option>
                                     </select>
                                 </div>
@@ -177,20 +176,9 @@
                                                 $when = appointment_when($appointment, $appointment['doctorTimezone'] ?? 'UTC');
                                                 $date = $appointment['appointmentDate'] ?? $when['date'];
                                                 $time = $when['label'];
-                                                $status = $appointment['status'] ?? 'pending';
-                                                $payStatus = $appointment['paymentStatus'] ?? 'pending';
-                                                $payoutSt = $appointment['payoutStatus'] ?? 'held';
+                                                ['state' => $status, 'paymentLabel' => $payLabel, 'payoutState' => $payoutSt,
+                                                    'canRelease' => $canRelease, 'canRefund' => $canRefund] = \App\Support\AppointmentState::display($appointment);
                                                 $apptId = $appointment['id'] ?? ($appointment['documentId'] ?? '');
-                                                $isCompleted = in_array($status, ['completed', 'completedPaid']);
-                                                $isPaid = $payStatus === 'completed';
-                                                $canRelease =
-                                                    $isCompleted &&
-                                                    $isPaid &&
-                                                    !in_array($payoutSt, ['released', 'refunded']);
-                                                $canRefund =
-                                                    $isCompleted &&
-                                                    $isPaid &&
-                                                    !in_array($payoutSt, ['released', 'refunded']);
                                             @endphp
                                             <tr>
                                                 <td>
@@ -230,10 +218,10 @@
                                                         @csrf @method('PATCH')
                                                         <select name="status" class="form-select-sm"
                                                             onchange="this.form.submit()">
-                                                            @foreach (['pending', 'confirmed', 'completed', 'completedPaid', 'cancelled'] as $opt)
+                                                            @foreach (\App\Support\AppointmentState::STATUSES as $opt)
                                                                 <option value="{{ $opt }}"
                                                                     {{ $status === $opt ? 'selected' : '' }}>
-                                                                    {{ $opt === 'completedPaid' ? 'Completed & Paid' : ucfirst($opt) }}
+                                                                    {{ \App\Support\AppointmentState::statusLabel($opt) }}
                                                                 </option>
                                                             @endforeach
                                                         </select>
@@ -242,8 +230,8 @@
                                                 <td>
                                                     ${{ number_format((float) ($appointment['amount'] ?? 0), 2) }}
                                                     <span
-                                                        class="badge {{ $payStatus === 'completed' ? 'bg-success' : 'bg-secondary' }}">
-                                                        {{ $payStatus === 'completed' ? 'Paid' : 'Unpaid' }}
+                                                        class="badge {{ ['Paid' => 'bg-success', 'Refunded' => 'bg-danger'][$payLabel] ?? 'bg-secondary' }}">
+                                                        {{ $payLabel }}
                                                     </span>
                                                 </td>
                                                 <td>
@@ -415,24 +403,22 @@
 
         // ── Row builder ──────────────────────────────────────────────
         const STATUS_LABELS = {
-            pending: 'Pending',
+            pending_payment: 'Awaiting payment',
             confirmed: 'Confirmed',
             completed: 'Completed',
-            completedPaid: 'Completed & Paid',
             cancelled: 'Cancelled'
         };
 
         function appointmentRow(a) {
             const date = a.appointmentDate || a.displayDate || a.date || null;
             const time = a.displayTime || ((a.startTime || a.time || '') + (a.endTime ? ' - ' + a.endTime : ''));
-            const status = a.status || 'pending';
-            const payStatus = a.paymentStatus || 'pending';
-            const payoutSt = a.payoutStatus || 'held';
+            // Worked out by the server (AppointmentState::display).
+            const status = a.state;
+            const payLabel = a.paymentLabel;
+            const payoutSt = a.payoutState;
             const id = a.id || a.documentId || '';
-            const completed = ['completed', 'completedPaid'].includes(status);
-            const paid = payStatus === 'completed';
-            const canRelease = completed && paid && !['released', 'refunded'].includes(payoutSt);
-            const canRefund = completed && paid && !['released', 'refunded'].includes(payoutSt);
+            const canRelease = a.canRelease;
+            const canRefund = a.canRefund;
 
             const dateFmt = date ?
                 new Date(date).toLocaleDateString('en-GB', {
@@ -489,8 +475,8 @@
         </td>
         <td>
             $${Number(a.amount || 0).toFixed(2)}
-            <span class="badge ${payStatus === 'completed' ? 'bg-success' : 'bg-secondary'}">
-                ${payStatus === 'completed' ? 'Paid' : 'Unpaid'}
+            <span class="badge ${{Paid: 'bg-success', Refunded: 'bg-danger'}[payLabel] || 'bg-secondary'}">
+                ${payLabel}
             </span>
         </td>
         <td>${payoutHtml}</td>

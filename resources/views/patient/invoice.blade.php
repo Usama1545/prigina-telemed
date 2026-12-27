@@ -344,10 +344,9 @@
         {{-- Status bar --}}
         <div class="status-bar">
             @php
-                $status = $appointment['paymentStatus'] ?? ($appointment['status'] ?? 'pending');
-                $pillClass = $status === 'completed' ? '' : ($status === 'cancelled' ? 'cancelled' : 'pending');
-                $statusLabel = fn($s) => Lang::has('app.common.' . $s) ? __('app.common.' . $s) : ucfirst($s);
-                $pillText = $status === 'completed' ? __('app.common.paid') : $statusLabel($status);
+                $payLabel = strtolower(\App\Support\AppointmentState::paymentLabel($appointment)); // paid | unpaid | refunded
+                $pillClass = ['paid' => '', 'refunded' => 'cancelled'][$payLabel] ?? 'pending';
+                $pillText = __('app.common.'.$payLabel);
             @endphp
             <span class="pill {{ $pillClass }}">{{ $pillText }}</span>
             <span class="label">{{ __('app.invoice.payment_status_for', ['id' => strtoupper(substr($appointment['id'] ?? '', 0, 8))]) }}</span>
@@ -463,7 +462,7 @@
                 @endif
                 <div class="pi-row">
                     <span class="pi-label">{{ __('app.invoice.appointment_status') }}</span>
-                    <span class="pi-value">{{ isset($appointment['status']) ? $statusLabel($appointment['status']) : __('app.review.na') }}</span>
+                    <span class="pi-value">{{ isset($appointment['status']) ? appointment_status_label($appointment) : __('app.review.na') }}</span>
                 </div>
             </div>
 

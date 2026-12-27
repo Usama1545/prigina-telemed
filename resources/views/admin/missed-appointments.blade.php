@@ -74,7 +74,7 @@
                                             <div class="text-muted small">
                                                 APT-{{ substr($a['id'], 0, 8) }} &middot;
                                                 ${{ number_format((float) ($a['amount'] ?? 0), 2) }} &middot;
-                                                payment {{ strtoupper($a['payoutStatus'] ?? 'held') }} &middot;
+                                                payment {{ strtoupper(\App\Support\AppointmentState::payout($a)) }} &middot;
                                                 status {{ $a['status'] ?? '' }}
                                             </div>
                                         </div>

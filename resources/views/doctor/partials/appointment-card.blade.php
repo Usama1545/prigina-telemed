@@ -114,7 +114,7 @@
                                 class="badge mt-2
                                 @if(($appointment['status'] ?? '') === 'confirmed')
                                     bg-success
-                                @elseif(($appointment['status'] ?? '') === 'pending')
+                                @elseif(\App\Support\AppointmentState::status($appointment) === 'pending_payment')
                                     bg-warning
                                 @elseif(($appointment['status'] ?? '') === 'cancelled')
                                     bg-danger
@@ -123,7 +123,7 @@
                                 @endif"
                             >
 
-                                {{ ucfirst($appointment['status'] ?? 'Pending') }}
+                                {{ appointment_status_label($appointment) }}
 
                             </span>
 
@@ -145,7 +145,7 @@
                             data-patient-name="{{ $appointment['patientName'] ?? 'Patient' }}"
                             data-patient-image="{{ $appointment['patientImage'] ?? '' }}"
                             data-appointment-number="{{ $appointment['appointmentNumber'] ?? $appointment['id'] }}"
-                            data-status="{{ $appointment['status'] ?? '' }}"
+                            data-status="{{ \App\Support\AppointmentState::status($appointment) }}"
                             data-date="{{ $date ?? '' }}"
                             data-start="{{ $when['label'] ?: '--' }}"
                             data-end=""

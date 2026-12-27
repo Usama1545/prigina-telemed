@@ -260,16 +260,17 @@
                                                 $when = appointment_when($appointment, $appointment['doctorTimezone'] ?? 'UTC');
                                                 $date = $appointment['appointmentDate'] ?? $when['date'];
                                                 $time = $when['label'];
+                                                $state = \App\Support\AppointmentState::display($appointment);
                                             @endphp
                                             <tr>
                                                 <td>{{ $appointment['doctorName'] ?? 'Doctor' }}</td>
                                                 <td>{{ $appointment['patientName'] ?? 'Patient' }}</td>
                                                 <td>{{ $date ? \Carbon\Carbon::parse($date)->format('d M Y') : '-' }} <span
                                                         class="text-primary d-block">{{ $time ?: '-' }}</span></td>
-                                                <td>{{ $appointment['status'] ?? 'pending' }}</td>
+                                                <td>{{ $state['stateLabel'] }}</td>
                                                 <td><span
-                                                        class="badge mt-2 {{ isset($appointment['paymentStatus']) && $appointment['paymentStatus'] == 'paid' ? 'bg-success' : 'bg-danger' }}">
-                                                        {{ isset($appointment['paymentStatus']) ? $appointment['paymentStatus'] : 'Not Paid' }}</span>
+                                                        class="badge mt-2 {{ $state['paymentLabel'] === 'Paid' ? 'bg-success' : 'bg-danger' }}">
+                                                        {{ $state['paymentLabel'] }}</span>
                                                 </td>
                                                 <td>${{ number_format((float) ($appointment['amount'] ?? 0), 2) }}</td>
                                             </tr>

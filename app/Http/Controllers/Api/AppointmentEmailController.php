@@ -100,7 +100,7 @@ class AppointmentEmailController extends Controller
 
         $mailClass = match ($status) {
             'pending' => NewAppointmentBooked::class,
-            'confirmed' => AppointmentConfirmed::class,
+            'confirmed', 'rescheduled' => AppointmentConfirmed::class,
             'cancelled' => AppointmentRejected::class,
             'completed', 'completedPaid' => AppointmentCompleted::class,
             default => null,

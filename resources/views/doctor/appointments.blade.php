@@ -425,7 +425,7 @@
                 return 'upcoming-appointments';
             }
 
-            if (status === 'pending') {
+            if (status === 'pending_payment' || status === 'pending') {
                 return 'pending-appointments';
             }
 
@@ -615,7 +615,7 @@
                         color: '#15803d',
                         border: '#86efac'
                     },
-                    pending: {
+                    pending_payment: {
                         label: @json(__('app.common.pending')),
                         bg: '#fef9c3',
                         color: '#a16207',

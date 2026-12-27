@@ -8,6 +8,7 @@ use App\Models\Firestore\Appointment;
 use App\Models\Firestore\Doctor;
 use App\Models\Firestore\Patient;
 use App\Services\FirestoreService;
+use App\Support\AppointmentState;
 use Carbon\Carbon;
 use Google\Cloud\Firestore\Timestamp;
 use Illuminate\Http\Request;
@@ -126,7 +127,8 @@ class AdminDashboardController extends Controller
             ];
         }
         if ($status) {
-            $filters[] = ['field' => 'status',        'op' => '=', 'value' => $status];
+            // Older bookings store other values for the same status.
+            $filters[] = ['field' => 'status', 'op' => 'in', 'value' => AppointmentState::STORED[$status] ?? [$status]];
         }
         if ($payment) {
             $filters[] = ['field' => 'paymentStatus', 'op' => '=', 'value' => $payment];
@@ -147,7 +149,7 @@ class AdminDashboardController extends Controller
             $appointment['displayDate'] = $when['date'];
             $appointment['displayTime'] = $when['label'];
 
-            return $appointment;
+            return array_merge($appointment, AppointmentState::display($appointment));
         }, $page['documents'] ?? []);
 
         return $page;
@@ -156,18 +158,23 @@ class AdminDashboardController extends Controller
     protected function appointmentStats(): array
     {
         return Cache::remember('admin:appointment-stats', 300, function () {
-            // Count both 'completed' and 'completedPaid' as completed
-            $completed = $this->firestore->count('appointments', [['field' => 'status', 'op' => '=', 'value' => 'completed']])
-                       + $this->firestore->count('appointments', [['field' => 'status', 'op' => '=', 'value' => 'completedPaid']]);
 
             return [
                 'total' => $this->firestore->count('appointments'),
-                'completed' => $completed,
-                'pending' => $this->firestore->count('appointments', [['field' => 'status',        'op' => '=', 'value' => 'pending']]),
-                'confirmed' => $this->firestore->count('appointments', [['field' => 'status',        'op' => '=', 'value' => 'confirmed']]),
+                'completed' => $this->countStatus(AppointmentState::COMPLETED),
+                'pending' => $this->countStatus(AppointmentState::PENDING_PAYMENT),
+                'confirmed' => $this->countStatus(AppointmentState::CONFIRMED),
                 'paid' => $this->firestore->count('appointments', [['field' => 'paymentStatus', 'op' => '=', 'value' => 'completed']]),
             ];
         });
+    }
+
+    /** Appointments with this status, whichever older value it was stored as. */
+    private function countStatus(string $status): int
+    {
+        return $this->firestore->count('appointments', [
+            ['field' => 'status', 'op' => 'in', 'value' => AppointmentState::STORED[$status]],
+        ]);
     }
 
     public function settings()
@@ -227,14 +234,11 @@ class AdminDashboardController extends Controller
             ]);
 
             $totalAppointments = $this->firestore->count('appointments');
-            $completedAppointments = $this->firestore->count('appointments', [
-                ['field' => 'status', 'op' => '=', 'value' => 'completed'],
-            ]);
-            $pendingAppointments = $this->firestore->count('appointments', [
-                ['field' => 'status', 'op' => '=', 'value' => 'pending'],
-            ]);
+            $completedAppointments = $this->countStatus(AppointmentState::COMPLETED);
+            $pendingAppointments = $this->countStatus(AppointmentState::PENDING_PAYMENT);
             $recentAppointments = $this->firestore->query('appointments', [], 500, null, null)['documents'] ?? [];
-            $totalRevenue = collect($recentAppointments)->sum(fn ($appointment) => (float) ($appointment['amount'] ?? 0));
+            // Money actually received: unpaid and refunded bookings don't count.
+            $totalRevenue = collect($recentAppointments)->filter(fn ($a) => AppointmentState::isPaid($a))->sum(fn ($appointment) => (float) ($appointment['amount'] ?? 0));
 
             return [
                 'doctors' => [
@@ -285,7 +289,7 @@ class AdminDashboardController extends Controller
     public function updateAppointmentStatus(Request $request, string $appointmentId)
     {
         $data = $request->validate([
-            'status' => 'required|in:pending,confirmed,completed,completedPaid,cancelled',
+            'status' => 'required|in:'.implode(',', AppointmentState::STATUSES),
         ]);
 
         $appointment = $this->firestore->find('appointments', $appointmentId);
@@ -299,7 +303,8 @@ class AdminDashboardController extends Controller
 
         $this->firestore->update('appointments', $appointmentId, [
             'status' => $newStatus,
-            'updatedAt' => now()->toDateTimeString(),
+            ...($newStatus === AppointmentState::CANCELLED ? ['cancelledBy' => 'admin', 'cancelledAt' => now()] : []),
+            'updatedAt' => now(),
             'updatedBy' => session('admin_uid'),
         ]);
 
@@ -561,26 +566,21 @@ class AdminDashboardController extends Controller
             }
 
             $appointmentStatuses = collect([
-                'pending' => 0,
+                AppointmentState::PENDING_PAYMENT => 0,
                 'confirmed' => 0,
                 'completed' => 0,
                 'cancelled' => 0,
             ]);
 
             foreach ($this->listDocuments('appointments', 500) as $appointment) {
-                $status = strtolower($appointment['status'] ?? 'pending');
-
-                if (! $appointmentStatuses->has($status)) {
-                    $appointmentStatuses->put($status, 0);
-                }
-
+                $status = AppointmentState::status($appointment);
                 $appointmentStatuses->put($status, $appointmentStatuses->get($status) + 1);
             }
 
             $appointmentData = $appointmentStatuses
                 ->filter(fn ($count) => $count > 0)
                 ->map(fn ($count, $status) => [
-                    'label' => ucfirst($status),
+                    'label' => AppointmentState::statusLabel($status),
                     'value' => $count,
                 ])
                 ->values()
@@ -682,12 +682,12 @@ class AdminDashboardController extends Controller
     {
         $perPage = $request->input('per_page', 10);
         $cursor = $request->input('cursor');
-        $status = $request->input('status'); // 'pending', 'completed', 'cancelled'
+        $status = $request->input('status'); // one of AppointmentState::STATUSES
 
         $filters = [];
 
         if ($status) {
-            $filters[] = ['field' => 'status', 'op' => '=', 'value' => $status];
+            $filters[] = ['field' => 'status', 'op' => 'in', 'value' => AppointmentState::STORED[$status] ?? [$status]];
         }
 
         $result = $this->firestore->query('appointments', $filters, $perPage, $cursor ? json_decode($cursor, true) : null);

@@ -24,9 +24,6 @@ use Illuminate\Support\Facades\Log;
  */
 class AdminMissedAppointmentController extends Controller
 {
-    /** Payout states in which the payment is still held. */
-    private const HELD_PAYOUTS = ['pending', 'held'];
-
     public function __construct(
         protected FirestoreService $firestore,
         protected AppointmentPaymentService $payments,
@@ -97,8 +94,15 @@ class AdminMissedAppointmentController extends Controller
         }
 
         // 1. Money first: if Stripe fails, nothing else changes.
-        $held = in_array($appointment['payoutStatus'] ?? 'held', self::HELD_PAYOUTS, true);
-        if ($decision === 'refund_patient' && $held && ! empty($appointment['paymentIntentId'])) {
+        $held = ! in_array($appointment['payoutStatus'] ?? '', ['released', 'refunded'], true);
+        try {
+            $paid = $this->payments->isPaid($appointmentId, $appointment);
+        } catch (\Throwable $e) {
+            Log::error('Could not check the payment of appointment '.$appointmentId.': '.$e->getMessage());
+
+            return back()->with('error', 'The payment could not be checked with Stripe, so nothing was changed. Please try again.');
+        }
+        if ($decision === 'refund_patient' && $held && $paid) {
             if ($error = $this->payments->refund($appointmentId, $appointment)) {
                 return back()->with('error', 'The refund failed, so nothing was changed. '.$error);
             }
@@ -120,7 +124,7 @@ class AdminMissedAppointmentController extends Controller
                 // The decision is for this time; a later reschedule makes it stale.
                 'appointmentStartUTC' => AppointmentTime::toUtc($appointment['startTimeUTC'] ?? null),
             ],
-            'updatedAt' => $now->toDateTimeString(),
+            'updatedAt' => $now,
             'updatedBy' => session('admin_uid'),
         ];
         if ($decision === 'refund_patient') {

@@ -87,14 +87,14 @@
                             <span
                                 class="badge mt-2
                                 @if (($appointment['status'] ?? '') === 'confirmed') bg-success
-                                @elseif(($appointment['status'] ?? '') === 'pending')
+                                @elseif(\App\Support\AppointmentState::status($appointment) === 'pending_payment')
                                     bg-warning
                                 @elseif(($appointment['status'] ?? '') === 'cancelled')
                                     bg-danger
                                 @else
                                     bg-secondary @endif">
 
-                                {{ ucfirst($appointment['status'] ?? 'Pending') }}
+                                {{ appointment_status_label($appointment) }}
 
                             </span>
 
@@ -114,7 +114,7 @@
                             data-patient-name="{{ $appointment['patientName'] ?? 'Patient' }}"
                             data-patient-image="{{ $appointment['patientImage'] ?? '' }}"
                             data-appointment-number="{{ $appointment['appointmentNumber'] ?? $appointment['id'] }}"
-                            data-status="{{ $appointment['status'] ?? '' }}" data-date="{{ $datePending ?? '' }}"
+                            data-status="{{ \App\Support\AppointmentState::status($appointment) }}" data-date="{{ $datePending ?? '' }}"
                             data-start="{{ $when['label'] ?: '--' }}"
                             data-end=""
                             data-amount="{{ number_format($appointment['amount'] ?? 0, 2) }}"
@@ -182,7 +182,7 @@
 
             <li class="appointment-action">
 
-                @if (($appointment['paymentStatus'] ?? '') === 'completed')
+                @if (\App\Support\AppointmentState::isPaid($appointment))
                     <div class="d-flex gap-2">
 
                         <a class="btn btn-sm btn-success accept-appointment-btn" data-id="{{ $appointment['id'] }}"

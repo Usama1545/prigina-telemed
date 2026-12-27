@@ -13,6 +13,7 @@ use App\Services\DoctorAvailabilityService;
 use App\Services\DoctorDirectory;
 use App\Services\FirebaseAuthService;
 use App\Services\FirestoreService;
+use App\Support\AppointmentState;
 use App\Support\AppointmentTime;
 use App\Support\CallWindow;
 use App\Support\CountriesOfPractice;
@@ -313,7 +314,7 @@ class DoctorProfileController extends Controller
 
         foreach ($appointments as $appointment) {
 
-            $status = $appointment['status'] ?? null;
+            $status = AppointmentState::status($appointment);
 
             // Confirmed but no consultation call before the call window closed;
             // an admin reviews it (CallWindow::isMissed).
@@ -321,7 +322,7 @@ class DoctorProfileController extends Controller
                 $grouped['missed'][] = $appointment;
             } elseif ($status === 'confirmed') {
                 $grouped['upcoming'][] = $appointment;
-            } elseif ($status === 'pending') {
+            } elseif ($status === AppointmentState::PENDING_PAYMENT) {
                 $grouped['pending'][] = $appointment;
             } elseif ($status === 'cancelled') {
                 $grouped['cancelled'][] = $appointment;
@@ -545,8 +546,9 @@ class DoctorProfileController extends Controller
 
         $this->firestore->update('appointments', $id, [
             'status' => 'cancelled',
-            'rejectedAt' => now()->toDateTimeString(),
-            'updatedAt' => now()->toDateTimeString(),
+            'cancelledBy' => 'doctor',
+            'cancelledAt' => now(),
+            'updatedAt' => now(),
         ]);
 
         if ($appointment) {
@@ -945,10 +947,15 @@ class DoctorProfileController extends Controller
     {
         $appointment = $this->firestore->find('appointments', $id);
 
+        // Payment confirms a booking; an unpaid one can't be accepted.
+        if (! $appointment || ! AppointmentState::isPaid($appointment)) {
+            return back()->with('error', __('app.appointments.payment_not_received'));
+        }
+
         $this->firestore->update('appointments', $id, [
             'status' => 'confirmed',
-            'confirmedAt' => now()->toDateTimeString(),
-            'updatedAt' => now()->toDateTimeString(),
+            'confirmedAt' => now(),
+            'updatedAt' => now(),
         ]);
 
         if ($appointment) {

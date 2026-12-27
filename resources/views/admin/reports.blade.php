@@ -270,7 +270,7 @@
                                                     ${{ number_format((float) ($payout['netAmount'] ?? 0), 2) }}
                                                 </td>
                                                 <td>{{ $payout['paymentMethod'] ?? 'Stripe' }}</td>
-                                                <td class="text-muted small">{{ $payout['stripeTransferId'] ?? '-' }}</td>
+                                                <td class="text-muted small">{{ $payout['transferId'] ?? ($payout['stripeTransferId'] ?? '-') }}</td>
                                             </tr>
                                         @empty
                                             <tr>
@@ -309,7 +309,7 @@
                                     <tbody>
                                         @forelse($transactions['pending'] as $txn)
                                             @php
-                                                $tPayout = $txn['payoutStatus'] ?? 'pending';
+                                                $tPayout = \App\Support\AppointmentState::payout($txn);
                                                 $tPayTime = $txn['paymentCompletedAt'] ?? ($txn['createdAt'] ?? null);
                                                 $tDate = $txn['date'] ?? ($txn['appointmentDate'] ?? null);
                                             @endphp

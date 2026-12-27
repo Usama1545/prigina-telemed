@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Firestore\Appointment;
 use App\Models\Firestore\AppSetting;
 use App\Models\Firestore\Doctor;
+use App\Services\AppointmentPaymentService;
 use App\Services\DoctorAvailabilityService;
 use App\Exceptions\SlotUnavailableException;
 use App\Services\FirestoreService;
+use App\Support\AppointmentState;
 use App\Support\AppointmentTime;
 use Carbon\Carbon;
 use Flutterwave\Flutterwave;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Kreait\Firebase\Contract\Storage;
 use Stripe\Checkout\Session as StripeSession;
 use Stripe\Stripe;
@@ -160,10 +163,10 @@ class BookingController extends Controller
         }
         $stripeFee = round($consultationFee * (self::STRIPE_FEE_PERCENT / 100), 2);
         $settings = $firestore->find('app_settings', 'payment') ?? [];
-        $commission = (float) ($settings['defaultPlatformFeePercent'] ?? 40);
-        $transferAmount = (int) round($consultationFee * (1 - $commission / 100) * 100); // cents
-        $netAmount = round($transferAmount / 100, 2);
-        $platformFee = round($consultationFee - $netAmount, 2);
+        // The doctor's own platform fee if set, else the default, as in the app.
+        $commission = AppointmentPaymentService::feePercent([], $doctor, $settings);
+        $feeCents = (int) round($consultationFee * 100);
+        $split = AppointmentPaymentService::split($feeCents, $commission);
         $appointmentData = [
             'id' => $documentId,
             'doctorId' => $validated['doctor_id'],
@@ -183,14 +186,18 @@ class BookingController extends Controller
             'symptoms' => $validated['symptoms'],
             'notes' => $validated['problem'],
             'documentUrls' => $documentUrls,
-            'status' => 'pending',
+            'status' => AppointmentState::PENDING_PAYMENT,
+            'paymentStatus' => 'pending',
+            'payoutStatus' => 'pending',
             'createdAt' => now(),
             'updatedAt' => now(),
             'totalAmount' => $consultationFee + $stripeFee,
-            'transactionFee' => $stripeFee ?? 0,
-            'platformFeePercent' => $commission ?? 40,
-            'doctorAmount' => $netAmount ?? 0,
-            'platformCommission' => $platformFee ?? 0,
+            'platformFeePercent' => $commission,
+            // Cents, unlike amount and totalAmount (see AppointmentState).
+            'consultationFee' => $feeCents,
+            'transactionFee' => (int) round($stripeFee * 100),
+            'platformCommission' => $split['platformFee'],
+            'doctorAmount' => $split['doctorAmount'],
         ];
 
         try {
@@ -261,9 +268,26 @@ class BookingController extends Controller
             'metadata' => [
                 'booking_id' => $bookingData['id'],
             ],
+            'payment_intent_data' => self::paymentIntentData($bookingData),
         ]);
 
         return redirect($checkoutSession->url);
+    }
+
+    /**
+     * Ties the Stripe payment to its appointment, the same way the app does,
+     * so the stripeWebhook Cloud Function can mark it paid even if the patient
+     * never comes back to the success page.
+     */
+    public static function paymentIntentData(array $appointment): array
+    {
+        return [
+            'metadata' => [
+                'appointmentId' => $appointment['id'],
+                'patientId' => $appointment['patientId'] ?? '',
+                'doctorId' => $appointment['doctorId'] ?? '',
+            ],
+        ];
     }
 
     private function initiateFlutterwavePayment($bookingData)
@@ -310,23 +334,18 @@ class BookingController extends Controller
             $bookingId = $session->metadata->booking_id;
             $appointment = $this->appointments->find($bookingId);
 
-            // Only confirm when Stripe actually charged the appointment's full total.
-            $expectedCents = (int) round((float) ($appointment['totalAmount'] ?? 0) * 100);
-
-            if (! $appointment || $expectedCents < self::MIN_CONSULTATION_FEE * 100 || (int) $session->amount_total < $expectedCents) {
+            if (! $appointment || ! $session->payment_intent) {
                 return redirect()->route('booking.cancel');
             }
 
-            session()->forget('pending_booking_doctor_id');
+            // Confirms the booking if Stripe charged its full total. The
+            // stripeWebhook Cloud Function does the same; whoever is first wins.
+            app(AppointmentPaymentService::class)->markPaid(
+                $bookingId, $session->payment_intent, (int) $session->amount_total, $session->currency,
+                ['paymentMethod' => 'Stripe', 'stripeSessionId' => $session->id],
+            );
 
-            $this->appointments->update($bookingId, [
-                'status' => 'confirmed',
-                'paymentStatus' => 'completed',
-                'paymentMethod' => 'Stripe',
-                'paymentIntentId' => $session->payment_intent,
-                'stripeSessionId' => $session->id,
-                'paymentCompletedAt' => now(),
-            ]);
+            session()->forget('pending_booking_doctor_id');
 
             // The booking emails (patient and doctor) are sent by the
             // onAppointmentStatusChanged Cloud Function, which sees this
@@ -336,6 +355,8 @@ class BookingController extends Controller
             return view('booking-success', ['booking_id' => $bookingId, 'appointment' => $appointment]);
 
         } catch (\Exception $e) {
+            Log::error('Could not record the payment of Stripe session '.$sessionId.': '.$e->getMessage());
+
             return redirect()->route('booking.cancel');
         }
     }

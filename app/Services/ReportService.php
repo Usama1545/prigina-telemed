@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\AppointmentState;
 use Carbon\Carbon;
 use Google\Cloud\Firestore\Timestamp;
 use Illuminate\Support\Collection;
@@ -34,8 +35,8 @@ class ReportService
                 'totalPlatformRevenue' => round($releasedPayouts->sum(fn ($r) => (float) ($r['platformFee'] ?? 0)), 2),
                 'totalPayout'          => round($releasedPayouts->sum(fn ($r) => (float) ($r['netAmount'] ?? 0)), 2),
                 'totalAppointments' => $all->count(),
-                'completed'         => $this->countByStatus($all, ['completed', 'completedPaid']),
-                'pending'           => $this->countByStatus($all, ['pending']),
+                'completed'         => $this->countByStatus($all, [AppointmentState::COMPLETED]),
+                'pending'           => $this->countByStatus($all, [AppointmentState::PENDING_PAYMENT]),
                 'cancelled'         => $this->countByStatus($all, ['cancelled']),
                 'avgValue'          => $avgValue,
                 'revenueByMonth'    => $this->revenueByMonth(6, $paid),
@@ -72,9 +73,9 @@ class ReportService
                 ->all();
 
             // Pending table: paid appointments whose payout hasn't been released yet
-            // (pending/held/refunded) — unpaid appointments never show up here.
+            // — unpaid and refunded appointments never show up here.
             $pending = $paid
-                ->filter(fn ($a) => ! in_array($a['payoutStatus'] ?? 'pending', ['completed', 'released']))
+                ->filter(fn ($a) => AppointmentState::payout($a) === 'held')
                 ->sortByDesc(fn ($a) => $a['paymentCompletedAt'] ?? $a['createdAt'] ?? '')
                 ->take($limit)
                 ->values()
@@ -123,9 +124,9 @@ class ReportService
             $paid  = $this->paid($all);
 
             $counts = [
-                'completed' => $this->countByStatus($all, ['completed', 'completedPaid']),
+                'completed' => $this->countByStatus($all, [AppointmentState::COMPLETED]),
                 'confirmed' => $this->countByStatus($all, ['confirmed']),
-                'pending'   => $this->countByStatus($all, ['pending']),
+                'pending'   => $this->countByStatus($all, [AppointmentState::PENDING_PAYMENT]),
                 'cancelled' => $this->countByStatus($all, ['cancelled']),
             ];
 
@@ -163,12 +164,12 @@ class ReportService
 
     protected function paid(Collection $all): Collection
     {
-        return $all->filter(fn ($a) => ($a['paymentStatus'] ?? '') === 'completed')->values();
+        return $all->filter(fn ($a) => AppointmentState::isPaid($a))->values();
     }
 
     protected function countByStatus(Collection $all, array $statuses): int
     {
-        return $all->filter(fn ($a) => in_array($a['status'] ?? '', $statuses))->count();
+        return $all->filter(fn ($a) => in_array(AppointmentState::status($a), $statuses, true))->count();
     }
 
     protected function sumAmount(Collection $docs): float

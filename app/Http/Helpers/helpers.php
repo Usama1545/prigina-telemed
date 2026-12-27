@@ -312,6 +312,18 @@ if (! function_exists('can_chat')) {
     }
 }
 
+if (! function_exists('appointment_status_label')) {
+    /** The appointment's status in the signed-in user's language. */
+    function appointment_status_label(array $appointment): string
+    {
+        $status = \App\Support\AppointmentState::status($appointment);
+
+        return \Illuminate\Support\Facades\Lang::has('app.common.'.$status)
+            ? __('app.common.'.$status)
+            : \App\Support\AppointmentState::statusLabel($status);
+    }
+}
+
 if (! function_exists('appointment_when')) {
     /**
      * An appointment's date and time for display in $timezone (default: the

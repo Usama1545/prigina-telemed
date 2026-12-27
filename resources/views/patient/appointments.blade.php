@@ -300,7 +300,7 @@
                                         $apptDate = \App\Support\AppointmentTime::startUtc($appointment);
                                         $dateLabel = $when['date'];
                                         $canCancel = $apptDate && $apptDate->gt(now()->addHours(24));
-                                        $isPaid = ($appointment['paymentStatus'] ?? '') === 'completed';
+                                        $isPaid = \App\Support\AppointmentState::isPaid($appointment);
                                         $canPay = !$isPaid && $apptDate && $apptDate->gt(now()->addDays(3));
                                     @endphp
                                     <div class="col-xl-4 col-lg-6 col-md-12 d-flex appointment-card">
@@ -729,7 +729,7 @@
                     document.getElementById('appTime').innerText =
                         data.displayTime || ((data.startTime ?? '') + ' - ' + (data.endTime ?? ''));
 
-                    document.getElementById('appStatus').innerText = data.status ?? '';
+                    document.getElementById('appStatus').innerText = data.statusLabel ?? '';
 
                     document.getElementById('createdAt').innerText =
                         new Date(data.createdAt).toLocaleString();

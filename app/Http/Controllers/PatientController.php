@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Concerns\OpensAppointmentCalls;
 use App\Mail\AppointmentCancelled;
+use App\Services\AppointmentPaymentService;
 use App\Services\DoctorAvailabilityService;
 use App\Services\DoctorDirectory;
 use App\Services\FirebaseAuthService;
 use App\Services\FirestoreService;
+use App\Support\AppointmentState;
 use App\Support\AppointmentTime;
 use App\Support\CallWindow;
 use Carbon\Carbon;
@@ -240,7 +242,7 @@ class PatientController extends Controller
         $now = Carbon::now('UTC');
 
         foreach ($appointments as $appointment) {
-            $status = $appointment['status'] ?? null;
+            $status = AppointmentState::status($appointment);
 
             // Confirmed but no consultation call before the call window closed;
             // an admin reviews it (CallWindow::isMissed).
@@ -248,7 +250,7 @@ class PatientController extends Controller
                 $grouped['missed'][] = $appointment;
             } elseif ($status === 'confirmed') {
                 $grouped['upcoming'][] = $appointment;
-            } elseif ($status === 'pending') {
+            } elseif ($status === AppointmentState::PENDING_PAYMENT) {
                 $grouped['pending'][] = $appointment;
             } elseif ($status === 'cancelled') {
                 $grouped['cancelled'][] = $appointment;
@@ -614,8 +616,9 @@ class PatientController extends Controller
 
         $this->firestore->update('appointments', $id, [
             'status' => 'cancelled',
-            'cancelledAt' => now()->toDateTimeString(),
-            'updatedAt' => now()->toDateTimeString(),
+            'cancelledBy' => 'patient',
+            'cancelledAt' => now(),
+            'updatedAt' => now(),
         ]);
 
         // Send cancellation + refund email
@@ -708,7 +711,20 @@ class PatientController extends Controller
             return redirect()->back()->with('error', __('app.flash.appointment_not_found'));
         }
 
-        if (($appointment['paymentStatus'] ?? '') === 'completed') {
+        if (AppointmentState::status($appointment) !== AppointmentState::PENDING_PAYMENT || AppointmentState::isRefunded($appointment)) {
+            return redirect()->back()->with('error', __('app.flash.already_paid'));
+        }
+
+        // An earlier attempt may have gone through without being recorded yet.
+        try {
+            $paid = app(AppointmentPaymentService::class)->isPaid($id, $appointment);
+        } catch (\Throwable $e) {
+            // Don't risk charging twice.
+            Log::error('Could not check the payment of appointment '.$id.': '.$e->getMessage());
+
+            return redirect()->back()->with('error', __('app.flash.payment_check_failed'));
+        }
+        if ($paid) {
             return redirect()->back()->with('error', __('app.flash.already_paid'));
         }
 
@@ -768,6 +784,7 @@ class PatientController extends Controller
             'metadata' => [
                 'booking_id' => $appointment['id'],
             ],
+            'payment_intent_data' => BookingController::paymentIntentData($appointment),
         ]);
 
         return redirect($checkoutSession->url);
@@ -786,6 +803,7 @@ class PatientController extends Controller
             $when = appointment_when($appointment);
             $appointment['displayDate'] = $when['date'];
             $appointment['displayTime'] = $when['label'];
+            $appointment['statusLabel'] = appointment_status_label($appointment);
         }
 
         return response()->json($appointment);
